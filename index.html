@@ -214,7 +214,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v6.7</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v6.8</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -531,7 +531,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v6.7</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v6.8</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -1063,19 +1063,79 @@ function pvCardHtml(x,kind){
     (x.warn?'<div class="warn" style="margin-left:25px">'+x.warn+'</div>':'')+edit+'</div>';
 }
 /* ===== 真实 JSON 解析 → 预览 → 入库（字段对齐话术②） ===== */
+/* ===== AI 返回 JSON 容错：剥外壳 / 修控制字符 / 修尾逗号 / 补全截断 ===== */
+function fixJsonCtrl(str){
+  let out='',inStr=false,esc=false;
+  for(let i=0;i<str.length;i++){
+    const c=str[i];
+    if(esc){out+=c;esc=false;continue;}
+    if(c==='\\'&&inStr){out+=c;esc=true;continue;}
+    if(c==='"'){inStr=!inStr;out+=c;continue;}
+    if(inStr&&(c==='\n'||c==='\r'||c==='\t')){out+='\\'+(c==='\n'?'n':c==='\r'?'r':'t');continue;}
+    out+=c;
+  }
+  return out;
+}
+function completeJson(str){
+  let stack=[],inStr=false,esc=false;
+  for(let i=0;i<str.length;i++){
+    const c=str[i];
+    if(esc){esc=false;continue;}
+    if(c==='\\'&&inStr){esc=true;continue;}
+    if(c==='"'){inStr=!inStr;continue;}
+    if(inStr)continue;
+    if(c==='{'||c==='[')stack.push(c);
+    else if(c==='}'||c===']'){if(stack.length)stack.pop();}
+  }
+  let out=str;
+  if(inStr)out+='"';
+  out=out.replace(/,\s*$/,'');
+  while(stack.length){const c=stack.pop();out+=(c==='{'?'}':']');}
+  return out;
+}
+function robustParseJson(raw){
+  const info={strip:false,ctrl:false,trailing:false,completed:false};
+  let s=String(raw||'').trim();
+  s=s.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+  const a=s.indexOf('{'),b=s.lastIndexOf('}');
+  if(a>0){s=s.slice(a);info.strip=true;}
+  if(b>0&&b<s.length-1)s=s.slice(0,b+1);
+  let obj,firstErr=null;
+  try{obj=JSON.parse(s);return {obj,info};}catch(e){firstErr=e;}
+  const fc=fixJsonCtrl(s);
+  if(fc!==s){s=fc;info.ctrl=true;}
+  try{obj=JSON.parse(s);return {obj,info};}catch(e){}
+  const ft=s.replace(/,\s*([}\]])/g,'$1');
+  if(ft!==s){s=ft;info.trailing=true;}
+  try{obj=JSON.parse(s);return {obj,info};}catch(e){}
+  const cp=completeJson(s);
+  if(cp!==s){s=cp;info.completed=true;}
+  try{obj=JSON.parse(s);return {obj,info};}catch(e){}
+  return {obj:null,info,error:firstErr};
+}
 const normEnum=(v,arr,def)=>arr.indexOf(v)>=0?v:def;
 function parseImpJson(){
   let raw=String(state.jsonText||'').trim();
   if(!raw){toast('请先把 AI 返回的 JSON 粘到第 3 步');return false;}
-  raw=raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
-  let obj;
-  try{obj=JSON.parse(raw);}catch(e){toast('JSON 格式不对：'+String(e.message).slice(0,40));return false;}
+  const r=robustParseJson(raw);
+  if(!r.obj){
+    const msg=String(r.error&&r.error.message||'');
+    const at=/position (\d+)/.exec(msg);
+    const tail=at?raw.slice(Math.max(0,+at[1]-12),+at[1]+8):'';
+    toast('JSON 解析失败'+(at?('（约第 '+at[1]+' 字：…'+tail+'…）'):'')+' · 内容可能被截断，请重新完整复制或分两次粘');
+    return false;
+  }
+  const obj=r.obj,info=r.info;
+  const hasK=Object.prototype.hasOwnProperty.call(obj,'knowledge');
+  const hasQ=Object.prototype.hasOwnProperty.call(obj,'questions');
   const K=Array.isArray(obj.knowledge)?obj.knowledge:[];
   const Q=Array.isArray(obj.questions)?obj.questions:[];
   if(!K.length&&!Q.length){toast('JSON 里没找到 knowledge / questions 数组');return false;}
+  if(!pvData._fromImport){pvData.knowledge=[];pvData.questions=[];pvData._fromImport=true;}
+  if(hasK&&hasQ){pvData.knowledge=[];pvData.questions=[];} // 完整输出→整体替换；只给一个数组→追加
   const id2term={};K.forEach(k=>{id2term[String(k.id)]=k.term||k.title||'';});
   const stamp=Date.now();
-  pvData.knowledge=K.map((x,i)=>{
+  K.map((x,i)=>{
     const term=x.term||x.title||('知识点'+(i+1));
     const tags=Array.isArray(x.tags)?x.tags.map(String):(typeof x.tags==='string'?x.tags.split(/[、,，]/).filter(Boolean):[]);
     const path=Array.isArray(x.path)?x.path.join(' › '):String(x.path||term);
@@ -1084,8 +1144,8 @@ function parseImpJson(){
       type:normEnum(x.type,Q_TYPES,guessQType(term)),difficulty:normEnum(x.difficulty,LEVELS,'基础'),freq:normEnum(x.freq,FREQ,'中频')};
     return {id:String(x.id||('k'+stamp+'_'+i)),title:term,
       meta:raw.grade+'·'+raw.subject+'·'+raw.book+' / '+raw.path,tags:tags.join('、'),on:true,_raw:raw};
-  });
-  pvData.questions=Q.map((x,i)=>{
+  }).forEach(function(o){pvData.knowledge.push(o);});
+  Q.map((x,i)=>{
     const stem=String(x.stem||x.title||('题目'+(i+1)));
     let kn=typeof x.knowledge==='string'?x.knowledge:(Array.isArray(x.knowledge)?x.knowledge.join('、'):'');
     if(!kn&&Array.isArray(x.knowledgeIds))kn=x.knowledgeIds.map(id=>id2term[String(id)]||String(id)).join('、');
@@ -1096,9 +1156,11 @@ function parseImpJson(){
     const warn=/模糊|待定/.test(stem+raw.answer)?'[模糊/待定] 请核对':'';
     return {id:String(x.id||('q'+stamp+'_'+i)),title:stem,
       meta:raw.type+' · '+raw.role+' · 挂「'+raw.knowledge+'」 · 出处：'+raw.source,tags:'',on:true,warn,_raw:raw};
-  });
+  }).forEach(function(o){pvData.questions.push(o);});
   renderPv();persist();
-  toast('已解析：'+K.length+' 个知识点 / '+Q.length+' 道题（含答案），逐条核对后入库');
+  const fixMsg=info.completed?' JSON 曾被截断，已尽力恢复，请核对条数':info.ctrl?' 已自动修复换行':'';
+  const batchMsg=(!hasK||!hasQ)?'（分批模式，可继续粘另一半）':'';
+  toast('已解析：'+pvData.knowledge.length+' 知识点 / '+pvData.questions.length+' 题'+batchMsg+fixMsg);
   return true;
 }
 function parseAndPreview(){if(parseImpJson())go('preview');}
@@ -1285,6 +1347,8 @@ function genImp(which){
     '- subject、grade、book、source 用我上面选定的值，不要自己编。\n'+
     '- answer 每题必填（有题必有答案）；看不清填 null 或 "[模糊]"。\n'+
     '- path 用 › 分隔；tags 是字符串数组。\n'+
+    '- 篇幅控制（重要）：content、pitfall、answer 每个最多 60 字，题干最多 80 字，知识点名最多 20 字。简洁概括就行——输出太长会被截断，数据会丢。\n'+
+    '- 内容多时分两次输出：第一次只给 {"knowledge":[...]}，第二次只给 {"questions":[...]}。App 支持分两次粘贴自动合并。\n'+
     '- JSON 字符串里 LaTeX 反斜杠要转义：\\frac 写成 \\\\frac。看不清的字段填 null，不要编造。';
   }
   state.currentImpPrompt=t;
