@@ -191,6 +191,7 @@
 .editSheet textarea{min-height:88px;resize:vertical}
 .editSheet .ebtns{display:flex;gap:10px;margin-top:18px}
 .editSheet .ebtns .btn{flex:1}
+.editSheet .ebtns .btn.del{background:#FBE9EE;color:#B0546A;border:1px solid #F1CDD7;flex:.8}
   .fx-live{background:#fff;border:1.5px solid var(--purple);border-radius:13px;padding:12px;min-height:52px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink)}
   .fx-live .katex{font-size:1.15em}
   .fx-src{font-family:"SFMono-Regular",Consolas,monospace;font-size:11px;color:var(--purple);background:var(--purple-s);border-radius:9px;padding:7px 9px;margin-top:7px;word-break:break-all;line-height:1.6}
@@ -239,7 +240,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.0</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.1</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -544,7 +545,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.0</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.1</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -827,7 +828,7 @@ function openEditor(o){
   const sh=document.getElementById('editSheet');
   sh.innerHTML='<h3>'+esc(o.title)+'</h3><div class="ehint">'+esc(o.hint||'改完点保存，会自动存到这台手机')+'</div>'+
     o.fields.map((f,i)=>'<label>'+esc(f.label)+'</label>'+(f.area?'<textarea id="ef'+i+'">'+esc(f.value)+'</textarea>':'<input id="ef'+i+'" value="'+esc(f.value)+'">')).join('')+
-    '<div class="ebtns"><button class="btn gho" onclick="closeEditor()">取消</button><button class="btn pri" onclick="saveEditor()">保存</button></div>';
+    '<div class="ebtns">'+(o.onDelete?'<button class="btn del" onclick="deleteFromEditor()">删除</button>':'')+'<button class="btn gho" onclick="closeEditor()">取消</button><button class="btn pri" onclick="saveEditor()">保存</button></div>';
   ov.classList.add('on');
 }
 function closeEditor(){const ov=document.getElementById('editOv');if(ov)ov.classList.remove('on');_editState=null;}
@@ -836,6 +837,11 @@ function saveEditor(){
   const vals=_editState.fields.map((f,i)=>{const e=document.getElementById('ef'+i);return e?e.value:'';});
   try{_editState.onSave(vals);}catch(e){toast('保存失败：'+String(e.message).slice(0,40));return;}
   closeEditor();persistNow();toast('已保存');
+}
+function deleteFromEditor(){
+  if(!_editState||!_editState.onDelete)return;
+  try{_editState.onDelete();}catch(e){toast('删除失败：'+String(e.message).slice(0,40));return;}
+  closeEditor();persistNow();
 }
 function editQ(id){
   const q=qBank.find(x=>x.id===id);if(!q)return;
@@ -847,7 +853,13 @@ function editQ(id){
       {label:'出处',value:q.source||''}
     ],
     onSave:v=>{q.stem=v[0]||q.stem;q.answer=v[1];q.knowledge=v[2]||'未分类';q.source=v[3]||q.source;
-      renderBank();renderKCard();renderHome();renderPv();}});
+      renderBank();renderKCard();renderHome();renderPv();},
+    onDelete:()=>{
+      if(!confirm('确认删除这道题？\n'+(q.stem||'').slice(0,40)+'\n\n删除后不可恢复。'))return;
+      const i=qBank.findIndex(x=>x.id===id);if(i>=0)qBank.splice(i,1);
+      renderBank();renderKCard();renderHome();renderPv();renderSmartBlocks();
+      toast('题目已删除');
+    }});
 }
 function openQ(id){go('bank');setTimeout(()=>editQ(id),120);}
 function editK(){
@@ -865,6 +877,16 @@ function editK(){
       k.term=nt;k.path=v[1]||k.path;k.content=v[2];k.pitfall=v[3];
       if(nt!==oldTerm){curK=nt;qBank.forEach(q=>{if(q.knowledge===oldTerm)q.knowledge=nt;});}
       renderKBank();renderKCard();renderBank();renderHome();
+    },
+    onDelete:()=>{
+      const rel=qBank.filter(q=>q.knowledge===k.term).length;
+      const tip='确认删除知识点「'+k.term+'」？'+(rel?'\n关联的 '+rel+' 道题会保留，但会标为「未分类」。':'')+'\n\n删除后不可恢复。';
+      if(!confirm(tip))return;
+      const i=kBank.findIndex(x=>x.term===k.term);if(i>=0)kBank.splice(i,1);
+      qBank.forEach(q=>{if(q.knowledge===k.term)q.knowledge='未分类';});
+      if(curK===k.term)curK=(kBank[0]&&kBank[0].term)||'';
+      renderKBank();renderKCard();renderBank();renderHome();renderPv();renderSmartBlocks();
+      toast('知识点已删除');
     }});
 }
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1900);}
