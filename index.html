@@ -30,7 +30,7 @@
   .bat{width:18px;height:9px;border:1.5px solid var(--ink);border-radius:3px;position:relative}
   .bat::after{content:"";position:absolute;right:-3px;top:2px;width:2px;height:3px;background:var(--ink);border-radius:0 2px 2px 0}
   .bat i{position:absolute;left:1px;top:1px;bottom:1px;width:11px;background:var(--ink);border-radius:1px}
-  .pages{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  .pages{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   .pages::-webkit-scrollbar{display:none}
   .page{display:none;min-height:100%;padding-bottom:18px}
   .page.on{display:block;animation:fade .18s ease}
@@ -186,6 +186,7 @@
   .fx-item .src{font-family:Consolas,monospace;font-size:10.5px;color:var(--purple);flex:1;word-break:break-all}
   .fx-item .out{font-size:13px;color:var(--ink);flex:none;min-width:60px;text-align:right}
   @media (max-width:600px){
+    html,body{height:100%;overflow:hidden}
     body{padding:0;background:var(--bg)}
     .wrap{gap:0;width:100vw}
     .cap{display:none}
