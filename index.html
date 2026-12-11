@@ -214,7 +214,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v6.8</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v6.9</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -531,7 +531,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v6.8</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v6.9</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -1093,25 +1093,75 @@ function completeJson(str){
   while(stack.length){const c=stack.pop();out+=(c==='{'?'}':']');}
   return out;
 }
+/* 深度修复：未转义双引号 / 中文标点 / 非法LaTeX转义 / 控制字符 */
+function deepSanitizeJson(str){
+  const f={innerQuote:0,badEscape:0,cnComma:0,cnColon:0,ctrl:0,fullBracket:0};
+  let out='',inStr=false,esc=false;
+  for(let i=0;i<str.length;i++){
+    const c=str[i];
+    if(esc){
+      if(!/["\\/bfnrtu]/.test(c)){out=out.slice(0,-1)+'\\\\'+c;f.badEscape++;}
+      else out+=c;
+      esc=false;continue;
+    }
+    if(c==='\\'&&inStr){out+=c;esc=true;continue;}
+    if(c==='"'){
+      if(!inStr){inStr=true;out+=c;continue;}
+      // 字符串内的引号：后面跟结构标点才算真正结束，否则是内部未转义引号
+      let j=i+1;while(j<str.length&&/\s/.test(str[j]))j++;
+      const nx=str[j];
+      if(nx===undefined||nx===','||nx===':'||nx==='}'||nx===']'||nx==='，'||nx==='：'||nx==='｝'||nx==='］'){
+        inStr=false;out+=c;
+      }else{out+='\\"';f.innerQuote++;}
+      continue;
+    }
+    if(inStr){
+      if(c==='\n'||c==='\r'||c==='\t'){out+=c==='\n'?'\\n':c==='\r'?'\\r':'\\t';f.ctrl++;continue;}
+      out+=c;continue;
+    }
+    if(c==='，'){out+=',';f.cnComma++;continue;}
+    if(c==='：'){out+=':';f.cnColon++;continue;}
+    if(c==='｛'){out+='{';f.fullBracket++;continue;}
+    if(c==='｝'){out+='}';f.fullBracket++;continue;}
+    if(c==='［'){out+='[';f.fullBracket++;continue;}
+    if(c==='］'){out+=']';f.fullBracket++;continue;}
+    out+=c;
+  }
+  return {out,f};
+}
+/* 报错时在输入框上方显示可读诊断，方便定位坏字符 */
+function showJsonDiag(html){
+  let d=document.getElementById('jsonDiag');
+  if(!d){
+    d=document.createElement('div');d.id='jsonDiag';
+    d.style.cssText='margin:8px 12px 0;padding:10px 12px;background:#FBE9EE;color:#B55668;border-radius:10px;font-size:11px;line-height:1.6;word-break:break-all;';
+    const ta=document.getElementById('jsonText');
+    if(ta&&ta.parentNode)ta.parentNode.insertBefore(d,ta);
+  }
+  d.innerHTML=html;
+}
 function robustParseJson(raw){
-  const info={strip:false,ctrl:false,trailing:false,completed:false};
+  const info={strip:false,ctrl:false,sanitized:false,trailing:false,completed:false};
   let s=String(raw||'').trim();
   s=s.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
   const a=s.indexOf('{'),b=s.lastIndexOf('}');
   if(a>0){s=s.slice(a);info.strip=true;}
   if(b>0&&b<s.length-1)s=s.slice(0,b+1);
-  let obj,firstErr=null;
-  try{obj=JSON.parse(s);return {obj,info};}catch(e){firstErr=e;}
+  let obj,lastErr=null;
+  try{obj=JSON.parse(s);return {obj,info};}catch(e){lastErr=e;}
   const fc=fixJsonCtrl(s);
   if(fc!==s){s=fc;info.ctrl=true;}
-  try{obj=JSON.parse(s);return {obj,info};}catch(e){}
+  try{obj=JSON.parse(s);return {obj,info};}catch(e){lastErr=e;}
+  const san=deepSanitizeJson(s);
+  if(san.out!==s){s=san.out;info.sanitized=true;info.fixes=san.f;}
+  try{obj=JSON.parse(s);return {obj,info};}catch(e){lastErr=e;}
   const ft=s.replace(/,\s*([}\]])/g,'$1');
   if(ft!==s){s=ft;info.trailing=true;}
-  try{obj=JSON.parse(s);return {obj,info};}catch(e){}
+  try{obj=JSON.parse(s);return {obj,info};}catch(e){lastErr=e;}
   const cp=completeJson(s);
   if(cp!==s){s=cp;info.completed=true;}
-  try{obj=JSON.parse(s);return {obj,info};}catch(e){}
-  return {obj:null,info,error:firstErr};
+  try{obj=JSON.parse(s);return {obj,info};}catch(e){lastErr=e;}
+  return {obj:null,info,error:lastErr,errorText:s};
 }
 const normEnum=(v,arr,def)=>arr.indexOf(v)>=0?v:def;
 function parseImpJson(){
@@ -1121,8 +1171,12 @@ function parseImpJson(){
   if(!r.obj){
     const msg=String(r.error&&r.error.message||'');
     const at=/position (\d+)/.exec(msg);
-    const tail=at?raw.slice(Math.max(0,+at[1]-12),+at[1]+8):'';
-    toast('JSON 解析失败'+(at?('（约第 '+at[1]+' 字：…'+tail+'…）'):'')+' · 内容可能被截断，请重新完整复制或分两次粘');
+    const et=String(r.errorText||raw);
+    let tail='';
+    if(at){const p=Math.min(+at[1],et.length);tail=et.slice(Math.max(0,p-20),p+14).replace(/\n/g,'↵');}
+    const hint=at?('出错在第 '+at[1]+' 字附近：<br>…'+esc(tail)+'…<br>常见原因：值里有英文双引号没转义、属性间用了中文逗号、LaTeX 的 \\{ \\} 没转义。'):'无法识别这段文本，请确认复制的是 AI 返回的 JSON。';
+    showJsonDiag('⚠ JSON 解析失败<br>'+hint);
+    toast('JSON 解析失败 · 已在输入框上方标出坏处，请看提示');
     return false;
   }
   const obj=r.obj,info=r.info;
@@ -1158,7 +1212,8 @@ function parseImpJson(){
       meta:raw.type+' · '+raw.role+' · 挂「'+raw.knowledge+'」 · 出处：'+raw.source,tags:'',on:true,warn,_raw:raw};
   }).forEach(function(o){pvData.questions.push(o);});
   renderPv();persist();
-  const fixMsg=info.completed?' JSON 曾被截断，已尽力恢复，请核对条数':info.ctrl?' 已自动修复换行':'';
+  const fixMsg=info.completed?' JSON 曾被截断，已尽力恢复，请核对条数':info.sanitized?' 已自动修复引号/逗号/转义，请核对内容':info.ctrl?' 已自动修复换行':'';
+  const dg=document.getElementById('jsonDiag');if(dg)dg.innerHTML='';
   const batchMsg=(!hasK||!hasQ)?'（分批模式，可继续粘另一半）':'';
   toast('已解析：'+pvData.knowledge.length+' 知识点 / '+pvData.questions.length+' 题'+batchMsg+fixMsg);
   return true;
