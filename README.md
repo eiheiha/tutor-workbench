@@ -8,8 +8,9 @@
 2. Repository name 填 `tutor-workbench`（或任意名字）
 3. 选 **Public**，不要勾选 README / .gitignore / license
 4. 创建后点 **uploading an existing file**
-5. 把本目录里所有文件（包括 `.nojekyll`）拖进去，Commit
-   - `.nojekyll` 是隐藏文件，Windows 资源管理器看不到也没关系；用压缩工具能看到，或用命令行复制
+5. 把本目录里全部 6 个文件拖进去，Commit
+   - 已移除旧的 `.nojekyll` 空文件：它是 0 字节，GitHub 网页上传会报 “Something went really wrong, and we can't process that file.”
+   - 本站没有下划线开头的文件，不需要 `.nojekyll`，Pages 正常工作
 6. 仓库页面 → Settings → Pages → Source 选 **Deploy from a branch**
    - Branch: `main`
    - Folder: `/ (root)`

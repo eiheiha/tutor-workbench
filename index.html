@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>家教APP手机版 · 可点击原型 v5</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
 <script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
@@ -189,8 +189,9 @@
     body{padding:0;background:var(--bg)}
     .wrap{gap:0;width:100vw}
     .cap{display:none}
-    .phone{width:100vw;height:100vh;height:100dvh;border:none;border-radius:0;box-shadow:none}
-    .status{padding-left:20px;padding-right:20px}
+    .phone{width:100vw;height:100vh;height:100dvh;border:none;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+    /* 真机上隐藏桌面预览用的假刘海与假状态栏，避免与系统状态栏重叠 */
+    .notch,.status{display:none}
   }
 </style>
 <link rel="manifest" href="manifest.webmanifest">
