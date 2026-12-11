@@ -240,7 +240,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.1</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.2</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -545,7 +545,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.1</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.2</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -1386,7 +1386,7 @@ function renderHome(){
   if(box){
     const qs=(qBank||[]).filter(q=>q.on!==false);
     box.innerHTML=qs.length
-      ? qs.map(q=>'<div class="card"><div class="row"><div class="q">'+esc(q.stem||'')+'</div><div class="ck'+(q.done?' on':'')+'" onclick="tick(this)">'+(q.done?'✓':'')+'</div></div><div class="sub" style="margin-top:4px"><span class="src">'+esc(q.source||'题库')+'</span></div></div>').join('')
+      ? qs.map(q=>'<div class="card" onclick="openQ(\''+escA(q.id)+'\')" style="cursor:pointer"><div class="row"><div class="q">'+fmtText(q.stem)+'</div><div class="ck'+(q.done?' on':'')+'" onclick="event.stopPropagation();tick(this)">'+(q.done?'✓':'')+'</div></div><div class="sub" style="margin-top:4px"><span class="src">'+esc(q.source||'题库')+'</span><span class="qedit">✎ 点开可改</span></div></div>').join('')
       : '<div class="card"><div class="sub">暂无错题。可在题库勾选，或从电脑端录入题库导入。</div></div>';
   }
   const stBox=document.getElementById('homeSteps');
@@ -2088,9 +2088,55 @@ function autoLoad(){
   return false;
 }
 
+/* ===== 真实上课笔记·环形跑道（2026-11-22 手写）种子注入 =====
+   只在本机还没有这批条目时注入一次，用稳定 id 幂等去重；
+   注入后就是普通题库/知识点条目，点✎可编辑、可删除，跟手录的完全一样。 */
+const RING_NOTE_LOADED='tutorRingNote_v1';
+function injectRingNote(){
+  if(lsGet(RING_NOTE_LOADED))return;
+  let added=0;
+  const K=[
+    {id:'k_ring',term:'环形跑道·追及与相遇',subject:'数学',grade:'六年级',type:'解答题',difficulty:'进阶',freq:'高频',
+     path:'数学 › 行程问题 › 环形跑道',book:'手写笔记 11/22',tags:['行程问题','环形跑道','追及','相遇'],
+     content:'环形跑道是行程问题的经典模型，核心就在于“一圈”这个路程：$S_{跑道}$。\n\n① 同向·追及：快的比慢的多跑整整一圈才追上。\n　　$S_{快}-S_{慢}=S_{跑道}$\n\n② 背向·相遇：两人合起来跑满一圈才碰面。\n　　$S_{快}+S_{慢}=S_{跑道}$\n\n关键：先由条件求出一圈的长度 $S_{跑道}$，再代入上面的式子。',
+     pitfall:'别把“追及”和“相遇”的加减号记反：\n· 同向 = 追及 = 路程“差”是一圈；\n· 背向 = 相遇 = 路程“和”是一圈。\n另外“掉头反向”后，两人由同向变成背向，模型要从追及切成相遇。'}
+  ];
+  const Q=[
+    {id:'q_ring_1',stem:'甲、乙两人在环形场地上锻炼，甲骑自行车、乙跑步，甲比乙每分钟快 $200\\,\\mathrm{m}$。两人同时同地同向出发，经过 $3\\,\\mathrm{min}$ 两人首次相遇，此时乙还需跑 $150\\,\\mathrm{m}$ 才能跑完第一圈。\n\n(1) 求甲、乙两人的速度分别是每分钟多少米？',
+     answer:'设乙的速度为 $x$ 米/分，则甲为 $x+200$ 米/分。\n\n同向首次相遇＝甲比乙多跑一圈：\n　　$3(x+200)-3x=S_{跑道}$\n\n又“乙还需 $150$ 米跑完第一圈”：\n　　$3x+150=S_{跑道}$\n\n两式联立得 $3x+150=200\\times3=600$，所以：\n　　$x=150$，$x+200=350$\n\n答：甲 $350$ 米/分，乙 $150$ 米/分（跑道一圈 $600$ 米）。',
+     subject:'数学',grade:'六年级',knowledge:'环形跑道·追及与相遇',type:'解答题',role:'例题',difficulty:'进阶',freq:'高频',source:'手写笔记 11/22',on:true},
+    {id:'q_ring_2',stem:'承上题。两人相遇后，甲立即以每分钟 $300\\,\\mathrm{m}$ 的速度掉头向反方向骑车，乙仍按原方向继续跑。若要想不超过 $1.2\\,\\mathrm{min}$ 两人再次相遇，则乙的速度每分钟至少要提高多少米？',
+     answer:'甲掉头后与乙变成“背向·相遇”，两人合起来跑满一圈：\n　　$S_{甲}+S_{乙}=S_{跑道}=600$\n\n设乙提速后为 $v$ 米/分，要在 $1.2$ 分钟内相遇：\n　　$(300+v)\\times1.2\\ge 600$\n　　$300+v\\ge 500$\n　　$v\\ge 200$\n\n乙原速 $150$ 米/分，所以至少要提高：\n　　$200-150=50$（米/分）\n\n答：乙每分钟至少提高 $50$ 米。',
+     subject:'数学',grade:'六年级',knowledge:'环形跑道·追及与相遇',type:'解答题',role:'练习',difficulty:'挑战',freq:'高频',source:'手写笔记 11/22',on:true}
+  ];
+  /* 若题库/知识点库还是出厂的二次函数演示数据，先清掉，只留这份真实笔记，避免新旧混在一起 */
+  const demoQ=qBank.length&&qBank.every(q=>/^q[1-8]$/.test(q.id||''));
+  const demoK=kBank.length&&kBank.every(k=>/二次函数|定义法|单调性|定语从句/.test(k.term||''));
+  if(demoQ)qBank.splice(0,qBank.length);
+  if(demoK)kBank.splice(0,kBank.length);
+  K.forEach(k=>{if(!kBank.some(x=>x.id===k.id||x.term===k.term)){kBank.push(Object.assign({},k));added++;}});
+  Q.forEach(q=>{if(!qBank.some(x=>x.id===q.id||x.stem===q.stem)){qBank.push(Object.assign({},q));added++;}});
+  kBank.forEach(k=>{k.count=qBank.filter(q=>q.knowledge===k.term).length;});
+  curK='环形跑道·追及与相遇';
+  /* 首页上课流程：若还是空白或出厂二次函数示例，就换成这份笔记的主题，避免新旧混在一起 */
+  const factoryish=!stages.length||stages.every(s=>(s.n||'').indexOf('二次')>=0||(s.k||[]).join('').indexOf('二次')>=0);
+  if(factoryish){
+    stages.splice(0,stages.length,
+      {n:'课前回顾',t:'3 分钟',k:['环形跑道·追及与相遇'],q:['追及 / 相遇两条核心公式']},
+      {n:'知识点讲解',t:'10 分钟',k:['环形跑道·追及与相遇'],q:[]},
+      {n:'例题精讲',t:'12 分钟',k:[],q:['甲乙锻炼 · 求速度','甲乙锻炼 · 掉头提速']},
+      {n:'举一反三',t:'10 分钟',k:[],q:['同模型变式题']},
+      {n:'布置作业',t:'5 分钟',k:['环形跑道·追及与相遇'],q:['练习 2 道']});
+  }
+  lsSet(RING_NOTE_LOADED,'1');
+  if(added)persistNow();
+  return added;
+}
+
 /* 在任何加载/清空之前先固化出厂快照，保证“恢复示例”永远能拿回原始示例 */
 factorySnapshot();
 normalizeStudents();normalizeBanks();autoLoad();syncExportStudents();
+injectRingNote();
 renderHome();renderStudent();renderNeed();renderStages();setImp(1);setPath('local');renderFlowBlocks();renderFreeBlocks();renderBank();renderKBank();renderKCard();renderSmartUI();renderPv();renderExportLib();initFx();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
