@@ -1,0 +1,15 @@
+{
+  "name": "家教工作台 · TIME MAKER",
+  "short_name": "家教台",
+  "description": "备课、题库、知识点、智能组卷与备份恢复，数据只在本机。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FBF8F6",
+  "theme_color": "#F0B9C6",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,1583 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>家教APP手机版 · 可点击原型 v5</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
+<script src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+<style>
+  :root{
+    --pink:#F0B9C6; --pink-s:#FBE9EE;
+    --purple:#BCAEDA; --purple-s:#F0ECF9;
+    --sage:#AECBB6; --sage-s:#E9F3EC;
+    --amber:#EACB9A; --amber-s:#FCF4E7;
+    --bg:#FBF8F6; --card:#FFFFFF;
+    --ink:#4A4048; --ink2:#948A92; --line:#F0EAE6;
+    --shadow:0 18px 50px rgba(90,70,85,.14);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#EEE7E9;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:26px 16px}
+  .wrap{display:flex;flex-direction:column;align-items:center;gap:14px}
+  .cap{text-align:center;color:#7A7078}
+  .cap h1{font-size:17px;font-weight:600;color:#5A5058}
+  .cap p{font-size:12px;margin-top:4px}
+  .phone{width:390px;height:844px;background:var(--bg);border:9px solid #464047;border-radius:48px;box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:132px;height:26px;background:#464047;border-radius:0 0 18px 18px;z-index:30}
+  .status{height:44px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 26px;font-size:12px;color:var(--ink);font-weight:600;z-index:20}
+  .status .ic{display:flex;gap:5px;align-items:center}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--ink)}
+  .bat{width:18px;height:9px;border:1.5px solid var(--ink);border-radius:3px;position:relative}
+  .bat::after{content:"";position:absolute;right:-3px;top:2px;width:2px;height:3px;background:var(--ink);border-radius:0 2px 2px 0}
+  .bat i{position:absolute;left:1px;top:1px;bottom:1px;width:11px;background:var(--ink);border-radius:1px}
+  .pages{flex:1;overflow-y:auto;overflow-x:hidden;scrollbar-width:none}
+  .pages::-webkit-scrollbar{display:none}
+  .page{display:none;min-height:100%;padding-bottom:18px}
+  .page.on{display:block;animation:fade .18s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+  .top{display:flex;align-items:center;gap:10px;padding:8px 20px 12px}
+  .top h2{font-size:18px;font-weight:600;color:var(--ink);flex:1}
+  .back{width:28px;height:28px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--ink);cursor:pointer;flex:none}
+  .back::before{content:"‹";line-height:1;margin-top:-3px}
+  .top .act{font-size:12px;color:var(--ink2);cursor:pointer;flex:none}
+  .sec{padding:0 20px}
+  .card{background:var(--card);border-radius:18px;padding:14px 15px;margin:0 20px 11px;border:1px solid var(--line)}
+  .card.tint-p{background:var(--purple-s);border-color:transparent}
+  .card.tint-t{background:var(--sage-s);border-color:transparent}
+  .card.tint-c{background:var(--pink-s);border-color:transparent}
+  .card.tint-a{background:var(--amber-s);border-color:transparent}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .title{font-size:14px;font-weight:600;color:var(--ink)}
+  .sub{font-size:11px;color:var(--ink2);line-height:1.6}
+  .body{font-size:13px;color:var(--ink);line-height:1.65}
+  .tag{display:inline-block;font-size:11px;padding:3px 9px;border-radius:20px;background:#F4F0ED;color:var(--ink2)}
+  .tag.p{background:var(--pink);color:#fff}.tag.v{background:var(--purple);color:#fff}
+  .tag.g{background:var(--sage);color:#fff}.tag.a{background:var(--amber);color:#7A5E33}
+  .frow2{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .frow2 select{font-size:11px;padding:6px 8px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);width:100%}
+  .qtag{font-size:10px;padding:2px 7px;border-radius:8px;background:var(--purple-s);color:#6E6280;cursor:pointer;white-space:nowrap}
+  .qtag.d{background:var(--pink-s);color:#B06C7E}.qtag.f{background:var(--amber-s);color:#7A5E33}.qtag.h{background:var(--sage-s);color:#4E6B55}
+  .grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:0 20px 14px}
+  .ent{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 3px;text-align:center;font-size:11px;color:var(--ink);line-height:1.45;cursor:pointer;transition:.15s}
+  .ent:active{transform:scale(.95)}
+  .ent .em{display:block;width:26px;height:26px;margin:0 auto 6px;border-radius:9px}
+  .em.a{background:var(--pink-s)}.em.b{background:var(--purple-s)}.em.c{background:var(--sage-s)}.em.d{background:var(--amber-s)}.em.e{background:#EDE7F2}
+  .ent:hover{border-color:var(--purple)}
+  .lh{display:flex;align-items:center;justify-content:space-between;margin:16px 20px 9px}
+  .q{font-size:12.5px;color:var(--ink);line-height:1.5}
+  .btn{border:none;border-radius:13px;padding:10px 12px;font-size:12.5px;font-weight:600;cursor:pointer;transition:.15s;flex:1}
+  .btn:active{transform:scale(.97)}
+  .btn.pri{background:var(--purple);color:#fff}.btn.gho{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+  .btn.sag{background:var(--sage);color:#fff}.btn.pnk{background:var(--pink);color:#fff}
+  .btns{display:flex;gap:9px;margin:14px 20px 0}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;font-size:11px;flex:none}
+  .seg span{padding:4px 9px;color:var(--ink2);cursor:pointer;background:var(--card)}
+  .seg span.on{background:var(--purple);color:#fff}
+  .ck{width:17px;height:17px;border:1.5px solid var(--line);border-radius:6px;flex:none;display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;cursor:pointer;transition:.15s}
+  .ck.on{background:var(--sage);border-color:var(--sage)}
+  .formula{font-family:"Times New Roman",serif;font-size:15px;line-height:1.9;color:var(--ink);background:rgba(255,255,255,.6);border-radius:12px;padding:8px 12px;margin-top:8px}
+  .formula sub,.formula sup{font-size:11px}
+  .tabbar{height:62px;flex:none;display:flex;border-top:1px solid var(--line);background:rgba(255,255,255,.92);backdrop-filter:blur(8px);z-index:10}
+  .tb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--ink2);cursor:pointer}
+  .tb .ti{width:22px;height:22px;border-radius:8px;background:#EFE9E6}
+  .tb.on{color:var(--purple);font-weight:600}.tb.on .ti{background:var(--purple)}
+  .toppills{display:flex;gap:6px;flex-wrap:wrap;margin:2px 20px 12px;align-items:center}
+  .chip{font-size:11px;padding:5px 11px;border-radius:20px;background:var(--card);border:1px solid var(--line);color:var(--ink2);cursor:pointer;user-select:none}
+  .chip.on{background:var(--purple);border-color:var(--purple);color:#fff}
+  .chip.d{background:var(--pink-s);border-color:transparent;color:#B06C7E}
+  .chip .x{margin-left:5px;font-size:12px;color:#B06C7E}
+  .fgroup{grid-column:1/-1;border:1px solid var(--line);border-radius:11px;background:#fff;overflow:hidden;margin-bottom:7px}
+  .fhead{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;font-size:11.5px;color:var(--ink);cursor:pointer;background:var(--pink-s);user-select:none}
+  .fhead.open{background:var(--purple-s)}
+  .fhead .pmini{margin-left:4px}
+  .fsum{font-size:10.5px;color:#948A92}
+  .fbody{padding:7px 9px 9px}
+  .pmini{cursor:pointer}
+  .steps{padding:0 20px}
+  .step{display:flex;gap:10px;margin-bottom:9px;align-items:flex-start}
+  .step .no{width:23px;height:23px;border-radius:8px;background:var(--purple-s);color:var(--purple);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+  .step .sc{flex:1;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 11px}
+  .mark{background:var(--amber-s);border-radius:8px;padding:8px 10px;font-size:12px;color:#7A5E33;line-height:1.6;margin-top:8px}
+  .promptbox{background:var(--card);border:1px dashed var(--purple);border-radius:14px;padding:12px;margin-top:11px;font-size:11px;line-height:1.65;color:var(--ink);white-space:pre-wrap;max-height:250px;overflow:auto}
+  .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%) translateY(10px);background:#4A4048;color:#fff;padding:10px 18px;border-radius:22px;font-size:12.5px;opacity:0;pointer-events:none;transition:.25s;z-index:99;white-space:nowrap;max-width:340px}
+  .ov{display:none;position:fixed;inset:0;background:rgba(60,45,55,.4);z-index:120;align-items:flex-end;justify-content:center}
+  .ov.on{display:flex}
+  .ovbox{background:#fff;border-radius:22px 22px 0 0;width:min(420px,94vw);max-height:80vh;overflow-y:auto;padding:18px 18px 24px}
+  .ovbox .oh{display:flex;align-items:center;margin-bottom:14px}.ovbox .oh h3{font-size:15px;flex:1}.ovbox .oh .x{font-size:22px;color:var(--ink2);cursor:pointer}
+  .librow{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);border-radius:13px;margin-bottom:9px}
+  .librow .ck{width:19px;height:19px;border-radius:6px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;cursor:pointer;flex:none}
+  .librow .ck.on{background:var(--sage);border-color:var(--sage)}
+  .librow .li{flex:1}.librow .li .t{font-size:13px;font-weight:600}.librow .li .d{font-size:10.5px;color:var(--ink2);margin-top:2px}
+  .jsonprev{font-family:Consolas,monospace;font-size:10px;line-height:1.6;background:#2E2A2E;color:#E8DCE4;border-radius:12px;padding:12px;max-height:200px;overflow:auto;white-space:pre-wrap;word-break:break-all;margin-top:8px}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+  .folder{display:flex;align-items:center;gap:8px;padding:9px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:6px;cursor:pointer;font-size:12.5px;color:var(--ink)}
+  .folder .ar{font-size:10px;color:var(--ink2);width:10px}
+  .folder .cnt{margin-left:auto;font-size:11px;color:var(--ink2)}
+  .folder.lv2{margin-left:14px}.folder.lv3{margin-left:28px;background:var(--purple-s);border-color:transparent}
+  .leaf{display:flex;align-items:center;gap:8px;margin:0 20px 6px 42px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+  .leaf .body{font-size:12.5px;flex:1}
+  .src{font-size:10px;padding:2px 7px;border-radius:8px;background:var(--sage-s);color:#4E6B55}
+  .src.pc{background:var(--pink-s);color:#B06C7E}
+  .grp{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:13px 14px;margin:0 20px 11px}
+  .grp .gh{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}
+  .grp .gi{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+  .grp .gi .q{font-size:12px;flex:1}
+  .warn{background:var(--amber-s);color:#7A5E33;border-radius:7px;padding:2px 6px;font-size:10px;display:inline-block}
+  input.f,textarea.f{font-size:12px;padding:7px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);width:100%;outline:none;font-family:inherit}
+  textarea.f{line-height:1.65;resize:vertical}
+  .steps3{display:flex;gap:4px;margin:12px 20px 4px}
+  .steps3 .s3{flex:1;text-align:center;font-size:10.5px;color:var(--ink2);padding:7px 2px;border-radius:9px;background:#F4F0ED;cursor:pointer;line-height:1.3}
+  .steps3 .s3.on{background:var(--purple);color:#fff;font-weight:600}
+  .steps3 .s3.done{background:var(--sage-s);color:#4E6B55}
+  .metarow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+  .metarow:last-child{border-bottom:none}
+  .metarow .mv{font-size:11.5px;color:var(--ink);background:#F6F2F0;border-radius:8px;padding:5px 9px;cursor:pointer;min-width:64px;text-align:center}
+  .pathcard{flex:1;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 9px;text-align:center;cursor:pointer;transition:.15s}
+  .pathcard.on{border-color:var(--purple);background:var(--purple-s)}
+  .pathcard .pt{font-size:12.5px;font-weight:600;color:var(--ink)}
+  .pathcard .pd{font-size:10px;color:var(--ink2);margin-top:4px;line-height:1.4}
+  .flowout{background:var(--sage-s);border-radius:13px;padding:10px 12px;margin-top:10px}
+  .flowout .fo{display:flex;gap:8px;margin-bottom:8px;font-size:11.5px;color:var(--ink);line-height:1.5}
+  .flowout .fo:last-child{margin-bottom:0}
+  .flowout .fo .fn{width:18px;height:18px;border-radius:6px;background:var(--sage);color:#fff;font-size:10px;flex:none;display:flex;align-items:center;justify-content:center}
+  .stage{display:flex;gap:9px;align-items:flex-start;margin-bottom:8px}
+  .stage .sn{width:22px;height:22px;border-radius:7px;background:var(--purple-s);color:var(--purple);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex:none}
+  .stage .sb{flex:1;background:var(--card);border:1px solid var(--line);border-radius:13px;padding:9px 10px}
+  .stage .sl{font-size:10px;color:var(--purple);cursor:pointer;margin-top:4px}
+  .pagebreak{display:flex;align-items:center;gap:8px;margin:14px 20px 9px;color:var(--ink2);font-size:10.5px}
+  .pagebreak::before,.pagebreak::after{content:"";flex:1;height:1px;background:var(--line)}
+  .needbox{background:var(--purple-s);border-radius:14px;padding:11px 12px;margin:0 20px 11px}
+  .needbox .sub{color:#6E6280}
+  .srctype{display:flex;gap:6px;flex-wrap:wrap;margin:0 20px 11px}
+  .pmini{font-size:10px;color:var(--purple);cursor:pointer;border:1px solid var(--purple);border-radius:7px;padding:3px 7px;background:#fff}
+  .blk{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:11px 12px;margin:0 20px 9px}
+  .blk .bh{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+  .blk .bh .bt{font-size:12.5px;font-weight:600;color:var(--ink);flex:1}
+  .blk .bo{display:flex;gap:6px;flex-wrap:wrap}
+  .blk .bo span{font-size:10px;color:var(--ink2);background:#F7F3F1;border-radius:7px;padding:4px 7px}
+  .blk .bo span.ex{background:var(--pink-s);color:#B06C7E}
+  .blk .bo span.pr{background:var(--sage-s);color:#4E6B55}
+  .editcard{background:var(--purple-s);border-radius:13px;padding:10px;margin-top:7px}
+  .editcard .ef{margin-bottom:6px}
+  .editcard .ef label{display:block;font-size:10px;color:var(--ink2);margin-bottom:3px}
+  .pickback{display:none;margin:0 20px 10px;padding:9px 12px;border-radius:12px;background:var(--purple-s);color:#6E6280;font-size:11.5px;cursor:pointer;border:1px dashed var(--purple)}
+  .pickback b{color:var(--purple)}
+  @keyframes flashhl{0%,100%{background:transparent}25%,70%{background:var(--amber-s);box-shadow:0 0 0 5px var(--amber-s)}}
+  .flash{animation:flashhl 1.4s ease;border-radius:12px}
+  /* 公式编辑器 */
+  .katex-wrap{overflow-x:auto;padding:2px 0}
+  .fx-live{background:#fff;border:1.5px solid var(--purple);border-radius:13px;padding:12px;min-height:52px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink)}
+  .fx-live .katex{font-size:1.15em}
+  .fx-src{font-family:"SFMono-Regular",Consolas,monospace;font-size:11px;color:var(--purple);background:var(--purple-s);border-radius:9px;padding:7px 9px;margin-top:7px;word-break:break-all;line-height:1.6}
+  .fxkeys{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .fxkey{background:#fff;border:1px solid var(--line);border-radius:10px;height:38px;font-size:15px;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.12s}
+  .fxkey:active{transform:scale(.93);background:var(--purple-s)}
+  .fxkey small{font-size:9px;color:var(--ink2);position:absolute;margin-top:22px}
+  .tplrow{display:flex;gap:6px;flex-wrap:wrap}
+  .tpl{border:1px solid var(--purple);color:var(--purple);background:#fff;border-radius:20px;padding:6px 12px;font-size:11.5px;cursor:pointer}
+  .tpl:active{background:var(--purple-s)}
+  .fxrow{display:flex;align-items:center;gap:8px}
+  .mic{width:44px;height:44px;border-radius:50%;background:var(--pink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;cursor:pointer;flex:none;box-shadow:0 4px 12px rgba(240,185,198,.5)}
+  .mic.rec{animation:pulse 1s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(240,185,198,.6)}50%{box-shadow:0 0 0 12px rgba(240,185,198,0)}}
+  .fx-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+  .fx-item:last-child{border-bottom:none}
+  .fx-item .lbl{font-size:11px;color:var(--ink2);width:52px;flex:none}
+  .fx-item .src{font-family:Consolas,monospace;font-size:10.5px;color:var(--purple);flex:1;word-break:break-all}
+  .fx-item .out{font-size:13px;color:var(--ink);flex:none;min-width:60px;text-align:right}
+  @media (max-width:600px){
+    body{padding:0;background:var(--bg)}
+    .wrap{gap:0;width:100vw}
+    .cap{display:none}
+    .phone{width:100vw;height:100vh;height:100dvh;border:none;border-radius:0;box-shadow:none}
+    .status{padding-left:20px;padding-right:20px}
+  }
+</style>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#F0B9C6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="家教工作台">
+<script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <div class="cap">
+    <h1>家教 APP · 手机版交互原型 v4</h1>
+    <p>5阶段流程可导出 · 双模式组卷 · 作业单独成页 · 话术先问需求</p>
+  </div>
+  <div class="phone">
+    <div class="notch"></div>
+    <div class="status"><span>9:41</span><span class="ic"><span class="dot"></span><span class="dot"></span><div class="bat"><i></i></div></span></div>
+    <div class="pages" id="pages">
+
+      <!-- ============ 备课工作台 ============ -->
+      <div class="page on" id="home">
+        <div class="top"><h2>备课工作台</h2><span class="tag g">今天 周六</span></div>
+        <div class="card" style="padding:11px 14px">
+          <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
+          <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
+        </div>
+        <div class="card tint-p" style="padding:12px 14px">
+          <div class="row" style="margin-bottom:8px"><span class="title" style="font-size:13px">学生现状 · 已保存</span><span class="sub" onclick="go('student')" style="cursor:pointer;color:var(--purple)">编辑 ›</span></div>
+          <div class="sub">前状态：<span id="hState">有基础，单调性易混</span></div>
+          <div class="sub">考试分数：<span id="hScore">82 / 100</span></div>
+          <div class="sub">其他补充：<span id="hExtra">计算慢、易粗心</span></div>
+          <div class="toppills" id="hTags" style="margin:8px 0 0"></div>
+        </div>
+        <div class="grid5">
+          <div class="ent" onclick="toast('搜索知识点 / 题目 / 标签')"><span class="em a"></span>关键词<br>搜索</div>
+          <div class="ent" onclick="goPick('kb',this)"><span class="em b"></span>学科<br>章节</div>
+          <div class="ent" onclick="toast('星标置顶：8 条')"><span class="em c"></span>星标<br>置顶</div>
+          <div class="ent" onclick="toast('常用句表')"><span class="em d"></span>常用<br>句表</div>
+          <div class="ent" onclick="toast('最近课时：12/05 函数单调性')"><span class="em e"></span>最近<br>课时</div>
+        </div>
+
+        <div class="lh"><span class="title">上次作业错题</span><span class="tag g" style="cursor:pointer" onclick="remember()">记住上次作业</span></div>
+        <div class="card" style="padding:10px 14px">
+          <div class="row"><span class="sub">来源</span><span class="sub" style="color:var(--purple)">上次作业 5 题 ✓已记忆</span></div>
+          <div class="sub" style="margin-top:5px">另一来源：电脑端录入题库 → APP 内勾选</div>
+        </div>
+        <div class="card">
+          <div class="row"><div class="q">求 f(x)=x²−4x+3 的增区间</div><div class="ck on" onclick="tick(this)">✓</div></div>
+          <div class="sub" style="margin-top:4px"><span class="src">上次作业</span> 讲义 P12</div>
+        </div>
+        <div class="card">
+          <div class="row"><div class="q">判断 f(x)=−x²+2x 在 [0,2] 增减</div><div class="ck" onclick="tick(this)"></div></div>
+          <div class="sub" style="margin-top:4px"><span class="src pc">电脑录入题库</span> 作业 12/05</div>
+        </div>
+
+        <div class="lh"><span class="title">本次上课流程 · 5 阶段</span><span class="sub" onclick="go('flow');setPath('local')" style="cursor:pointer;color:var(--purple)">详细编辑 ›</span></div>
+        <div class="steps">
+          <div class="step"><div class="no">1</div><div class="sc"><div class="title" style="font-size:12.5px">课前回顾 · 3 分钟</div><div class="sub" style="margin-top:3px">📘 函数单调性定义 · 二次函数单调性　📝 错题 1 道</div><div class="sub" data-pick="h-kb-1" style="color:var(--purple);margin-top:4px;cursor:pointer" onclick="goPick('kb',this)">＋ 从知识点库勾旧知识点</div><div class="sub" data-pick="h-bank-1" style="color:var(--purple);margin-top:3px;cursor:pointer" onclick="goPick('bank',this)">＋ 从题库勾错题</div></div></div>
+          <div class="step"><div class="no">2</div><div class="sc"><div class="title" style="font-size:12.5px">知识点讲解 · 12 分钟</div><div class="sub" style="margin-top:3px">二次函数单调性</div><div class="sub" data-pick="h-kb-2" style="color:var(--purple);margin-top:4px;cursor:pointer" onclick="goPick('kb',this)">＋ 从知识点库勾</div></div></div>
+          <div class="step"><div class="no">3</div><div class="sc"><div class="title" style="font-size:12.5px">例题精讲 · 10 分钟</div><div class="sub" style="margin-top:3px">例题 2 道</div><div class="sub" data-pick="h-bank-3" style="color:var(--purple);margin-top:4px;cursor:pointer" onclick="goPick('bank',this)">＋ 从题库勾题</div></div></div>
+          <div class="step"><div class="no">4</div><div class="sc"><div class="title" style="font-size:12.5px">举一反三 · 15 分钟</div><div class="sub" style="margin-top:3px">同类题 3 道（题库内检索）</div><div class="sub" data-pick="h-bank-4" style="color:var(--purple);margin-top:4px;cursor:pointer" onclick="goPick('bank',this)">＋ 从题库勾题</div></div></div>
+          <div class="step"><div class="no">5</div><div class="sc"><div class="title" style="font-size:12.5px">布置作业 · 5 分钟</div><div class="sub" style="margin-top:3px">练习 2 道</div><div class="sub" data-pick="h-bank-5" style="color:var(--purple);margin-top:4px;cursor:pointer" onclick="goPick('bank',this)">＋ 从题库勾题</div></div></div>
+        </div>
+        <div class="btns"><button class="btn sag" onclick="go('flow');setPath('local')">本地生成流程</button><button class="btn pri" onclick="go('flow');setPath('ai')">AI 话术生成</button></div>
+        <div class="btns" style="margin-top:8px"><button class="btn pnk" onclick="openPaper('flow')">流程导出组卷</button><button class="btn gho" onclick="openPaper('free')">独立组卷</button></div>
+      </div>
+
+      <!-- ============ 知识点库 ============ -->
+      <div class="page" id="kb">
+        <div class="top"><span class="back" onclick="backToPick()"></span><h2>知识点库</h2><span class="act" onclick="toast('手动新增知识点')">＋ 新增</span></div>
+        <div class="pickback" id="kbBack" onclick="backToPick()">← 返回 <b id="kbBackTxt">备课工作台</b> · 勾好的素材会保留</div>
+        <div class="card" style="padding:11px 13px">
+          <input class="f" id="kbSearch" placeholder="🔍 搜知识点 / 公式 / 标签…" oninput="kbFilter.kw=this.value;renderKBank()" style="margin-bottom:8px">
+          <div id="kbFilters"></div>
+          <div id="kbSelected" style="margin-top:7px"></div>
+          <div class="row" style="margin-top:8px"><button class="btn gho" style="flex:none;padding:6px 12px" onclick="saveKbView()">存为视图</button><span class="sub" id="kbViews"></span></div>
+        </div>
+        <div class="lh"><span class="title">知识点目录 <span class="sub" id="kbCount"></span></span><span class="sub">点标签改题型/难度/考频</span></div>
+        <div class="sec" id="kbTree"></div>
+        <div class="mark" style="margin:14px 20px 0">筛选同维度取「任一命中」，不同维度取「同时满足」；视图会随备份一起保存</div>
+      </div>
+
+      <!-- ============ 知识点卡片 ============ -->
+      <div class="page" id="knowledge">
+        <div class="top"><span class="back" onclick="back()"></span><h2>知识点卡片</h2><span class="act" onclick="go('formula')">编辑</span></div>
+        <div class="sub sec" style="margin-bottom:10px" id="kPath">数学 › 函数 › 二次函数 › 单调性</div>
+        <div class="card" id="kBasic"></div>
+        <div class="card tint-p">
+          <div class="row"><span class="title" style="font-size:16px" id="kTitle">二次函数单调性</span><span class="tag v">人教A版</span></div>
+          <div class="formula katex-wrap" id="k-demo1">f(x)=ax^2+bx+c\quad(a\neq0)</div>
+          <div class="formula katex-wrap" id="k-demo2">x_{轴}=-\frac{b}{2a}</div>
+        </div>
+        <div class="card"><div class="title" style="margin-bottom:5px">核心讲解</div><div class="body">开口向上时，对称轴左侧递减、右侧递增；开口向下相反。关键是先看 a 的符号，再看区间相对对称轴的位置。</div></div>
+        <div class="card"><div class="title" style="margin-bottom:5px">判定方法</div><div class="sub" style="line-height:1.9">① 定义法：取值—作差—定号<br>② 图像法：看开口与对称轴<br>③ 导数法：f′(x) 正负定增减</div></div>
+        <div class="card"><span class="tag a">易错点</span><div class="sub" style="margin-top:6px">忽略 a 符号；混淆区间在对称轴哪侧；把端点写进开区间</div></div>
+        <div class="lh"><span class="title">关联题目 · 5</span><span class="sub">来自题库</span></div>
+        <div class="card" onclick="goPick('bank')" style="cursor:pointer"><div class="q">求 f(x)=x²−4x+3 的增区间</div><div class="sub" style="margin-top:4px">讲义 P12</div></div>
+        <div class="card" onclick="goPick('bank')" style="cursor:pointer"><div class="q">判断 f(x)=−x²+2x 在 [0,2] 增减</div><div class="sub" style="margin-top:4px">作业 12/05</div></div>
+        <div class="btns"><button class="btn gho" onclick="toast('已加入备课')">加入备课</button><button class="btn pri" onclick="goPick('bank')">举一反三</button></div>
+      </div>
+
+      <!-- ============ 公式编辑器 ============ -->
+      <div class="page" id="formula">
+        <div class="top"><span class="back" onclick="back()"></span><h2>公式编辑</h2><span class="act" onclick="insertFormula()">完成插入</span></div>
+        <div class="card tint-p"><div class="title" style="font-size:13px">LaTeX 存 · KaTeX 显示</div><div class="sub" style="margin-top:3px">输入 LaTeX，下面实时显示成教材那样</div></div>
+
+        <div class="lh" style="margin-top:10px"><span class="title">实时预览</span><span class="tag v">KaTeX</span></div>
+        <div class="fx-live katex-wrap"><span id="fxLive">x = \frac{-b\pm\sqrt{b^2-4ac}}{2a}</span></div>
+        <div class="fx-src" id="fxSrc">x = \frac{-b\pm\sqrt{b^2-4ac}}{2a}</div>
+
+        <div class="lh" style="margin-top:10px"><span class="title">符号快捷栏</span><span class="sub">点一下插入</span></div>
+        <div class="card"><div class="fxkeys" id="fxkeys"></div></div>
+
+        <div class="lh" style="margin-top:10px"><span class="title">数学模板</span><span class="sub">求根/求导/积分/向量</span></div>
+        <div class="card"><div class="tplrow" id="tplrow"></div></div>
+
+        <div class="lh" style="margin-top:10px"><span class="title">语音口述</span><span class="sub">说中文 → AI 转 LaTeX</span></div>
+        <div class="card"><div class="fxrow"><div class="mic" id="mic" onclick="voiceInput()">🎤</div><div class="sub" id="voiceTxt" style="flex:1;line-height:1.6">点麦克风说：「x 等于负 b 加减根号 b 平方减四 ac 除以 2a」</div></div></div>
+
+        <div class="lh" style="margin-top:10px"><span class="title">AI 转写 · 主路</span><span class="tag p">最省事</span></div>
+        <div class="card"><div class="sub" style="line-height:1.7">手写笔记拍照 → 外部 AI → 直接出 LaTeX，不用手打。<br>这条在「导入」页走话术，不在这里输。</div><div class="sub" style="color:var(--purple);cursor:pointer;margin-top:6px" onclick="go('imp')">去导入页取话术 ›</div></div>
+
+        <div class="lh" style="margin-top:10px"><span class="title">6 个基础写法对照</span><span class="sub">左 LaTeX · 右显示</span></div>
+        <div class="card" id="fxList"></div>
+
+        <div class="btns"><button class="btn gho" onclick="clearFx()">清空</button><button class="btn pri" onclick="insertFormula()">完成插入</button></div>
+      </div>
+
+      <!-- ============ 题库 ============ -->
+      <div class="page" id="bank">
+        <div class="top"><span class="back" onclick="backToPick()"></span><h2>题库</h2><span class="act" onclick="openPhoto()">📷 拍照组卷</span></div>
+        <div class="pickback" id="bankBack" onclick="backToPick()">← 返回 <b id="bankBackTxt">备课工作台</b> · 勾好的素材会保留</div>
+        <div class="sec"><div class="card" style="padding:10px 14px"><div class="sub" onclick="toast('搜题干 / 知识点')" style="cursor:pointer">🔍 搜题干、知识点、出处…</div></div></div>
+        <div class="card" style="padding:11px 13px">
+          <div class="sub" style="margin-bottom:7px">筛选 · 学科 / 年级 / 知识点 / 题型（选择题等）/ 用途 / 难度 / 考频</div>
+          <div class="frow2" id="bankFilters"></div>
+        </div>
+        <div class="lh"><span class="title">题目列表 <span class="sub" id="bankCount"></span></span><span class="sub">点标签可改题型/用途/难度/考频</span></div>
+        <div id="bankList"></div>
+        <div class="btns"><button class="btn gho" onclick="toast('举一反三：同知识点题 3 道')">举一反三</button><button class="btn pri" onclick="openPaper('smart')">智能组卷 ›</button></div>
+      </div>
+
+      <!-- ============ 组卷（双模式，结构明显不同） ============ -->
+      <div class="page" id="paper">
+        <div class="top"><span class="back" onclick="back()"></span><h2>组卷导出</h2><span class="act" id="paperCount">讲义 · 5 个板块</span></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 20px 12px">
+          <div class="pathcard on" id="pm-flow" onclick="setPaperMode('flow')"><div class="pt">按上课流程</div><div class="pd">固定 5 阶段<br>回顾→讲解→例题→举一反三→作业</div></div>
+          <div class="pathcard" id="pm-free" onclick="setPaperMode('free')"><div class="pt">独立组卷</div><div class="pd">自己加板块<br>知识点 / 例题 / 练习 自由排</div></div>
+          <div class="pathcard" id="pm-smart" onclick="setPaperMode('smart')"><div class="pt">智能组卷</div><div class="pd">按条件自动挑题<br>知识点/题型/用途/难度/考频</div></div>
+        </div>
+
+        <!-- 模式 A：按上课流程 -->
+        <div id="paperFlow">
+          <div class="card tint-p"><div class="title" style="font-size:12.5px">结构固定为 5 个阶段板块</div><div class="sub" style="margin-top:3px">每阶段 1 个板块，导进笔记软件直接上课 · 阶段 5 作业另起页</div></div>
+          <div class="pagebreak">第 1 页 · 阶段 1–4</div>
+          <div id="flowBlocks"></div>
+          <div class="pagebreak">第 2 页 · 阶段 5 作业（另起一页）</div>
+          <div id="flowHw"></div>
+        </div>
+
+        <!-- 模式 B：独立组卷 -->
+        <div id="paperFree" style="display:none">
+          <div class="card tint-t"><div class="title" style="font-size:12.5px">自由加板块</div><div class="sub" style="margin-top:3px">一个知识点 + 例题 + 练习，再接下一组 · 想加几块加几块</div></div>
+          <div class="pagebreak">第 1 页 · 讲义正文</div>
+          <div id="freeBlocks"></div>
+          <div class="card" style="border-style:dashed;text-align:center;cursor:pointer" onclick="toggleAddBox()"><div class="body" style="font-size:12.5px;color:var(--purple)">＋ 添加板块</div></div>
+          <div class="card" id="addBox" style="display:none;background:var(--purple-s)">
+            <div class="sub" style="margin-bottom:7px">选板块类型</div>
+            <div class="toppills" style="margin:0" id="addTypePills"></div>
+          </div>
+          <div class="pagebreak">最后 · 作业单独成页</div>
+          <div id="freeHw"></div>
+          <div class="card" style="border-style:dashed;text-align:center;cursor:pointer" onclick="addBlock('作业')"><div class="body" style="font-size:12.5px;color:var(--purple)">＋ 添加作业板块</div></div>
+        </div>
+
+        <!-- 模式 C：智能组卷 -->
+        <div id="paperSmart" style="display:none">
+          <div class="card tint-p"><div class="title" style="font-size:12.5px">填基本信息 → 自动挑题成卷</div><div class="sub" style="margin-top:3px">只从题库里检索，不生成新题 · 挑完可逐块改</div></div>
+          <div class="card">
+            <div class="sub" style="margin-bottom:7px">组卷条件</div>
+            <div class="frow2" id="smartFilters"></div>
+            <div class="row" style="margin-top:9px"><span class="sub">题量</span><input class="f" id="smartN" type="number" value="6" min="1" max="20" style="width:74px"><span class="sub">道 · 自动分例题 / 练习 / 作业</span></div>
+            <div class="sub" style="margin-top:9px">挑题策略</div>
+            <div class="toppills" style="margin:6px 0 0" id="smartStrat"></div>
+          </div>
+          <div class="btns"><button class="btn pri" onclick="smartGenerate()">⚡ 智能组卷</button><button class="btn gho" onclick="clearSmart()">清空</button></div>
+          <div id="smartResult" style="display:none;margin-top:12px">
+            <div id="smartLack"></div>
+            <div class="pagebreak">第 1 页 · 智能组卷正文</div>
+            <div id="smartBlocks"></div>
+            <div class="pagebreak">最后 · 作业单独成页</div>
+            <div id="smartHw"></div>
+            <div id="smartBlueprint"></div>
+            <div class="btns"><button class="btn sag" onclick="smartGenerate()">↻ 重新生成</button></div>
+          </div>
+          <div class="mark" style="margin:11px 20px 0">智能组卷 = 按学科 / 年级 / 知识点 / 题型（选择题等）/ 用途（例题或练习）/ 难度 / 考频，从题库检索拼板块；不调用 AI、不编题。</div>
+        </div>
+
+        <div class="btns"><button class="btn gho" onclick="toast('导出 Word（示例）')">导出 Word</button><button class="btn pri" onclick="toast('导出 PDF（示例）')">导出 PDF</button></div>
+        <div class="mark" style="margin:11px 20px 0">组卷 = 把若干个板块拼成一份完整讲义；例题 / 练习只差导出时的题号文字（例1 ↔ 练1）</div>
+      </div>
+
+      <!-- ============ 导入（三条话术，先填需求） ============ -->
+      <div class="page" id="imp">
+        <div class="top"><h2>导入资料</h2><span class="act" onclick="toast('先填需求→取话术→外部AI→JSON粘回→预览入库')">说明</span></div>
+        <div class="card tint-a"><div class="title" style="font-size:13px">资料 → 两个库</div><div class="sub" style="margin-top:3px">手写笔记 / 讲义 / 练习册 / 书 / 作业都行 · App 不联网 · 备份与导出在「我的」</div></div>
+        <div class="steps3">
+          <div class="s3 on" id="is1" onclick="setImp(1)">① 填需求</div>
+          <div class="s3" id="is2" onclick="setImp(2)">② 取话术</div>
+          <div class="s3" id="is3" onclick="setImp(3)">③ JSON入库</div>
+        </div>
+
+        <!-- 第1步：需求 -->
+        <div id="iw1">
+          <div class="lh"><span class="title">第 1 步 · 先说清需求</span><span class="sub">自动进话术</span></div>
+          <div class="sub sec" style="margin-bottom:6px">① 资料类型（可多选）</div>
+          <div class="srctype" id="srcTypePills"></div>
+          <div class="needbox">
+            <div class="sub" style="margin-bottom:6px">② 年级 / 科目 / 教材版本 · 默认上次填的</div>
+            <div class="metarow"><span class="sub">年级</span><span class="mv" id="mGrade" onclick="cycleMeta('grade')">7 年级 ›</span></div>
+            <div class="metarow"><span class="sub">科目</span><span class="mv" id="mSubject" onclick="cycleMeta('subject')">数学 ›</span></div>
+            <div class="metarow"><span class="sub">教材版本</span><span class="mv" id="mBook" onclick="cycleMeta('book')">浙教版 ›</span></div>
+          </div>
+          <div class="card">
+            <div class="title" style="margin-bottom:6px;font-size:13px">③ 具体内容（讲哪块 / 哪几页）</div>
+            <textarea class="f" id="needContent" rows="2" placeholder="如：第三章 函数单调性 / 练习册 P15–20 一次函数" oninput="state.content=this.value"></textarea>
+          </div>
+          <div class="card">
+            <div class="title" style="margin-bottom:6px;font-size:13px">④ 关联学生（可选，带入学生现状）</div>
+            <div class="toppills" id="needStudentPills" style="margin:0"></div>
+          </div>
+          <div class="card">
+            <div class="title" style="margin-bottom:6px;font-size:13px">⑤ 内容类型 / 出处（我自己选，不让 AI 猜）</div>
+            <div class="sub" style="margin-bottom:5px">类型 · 多选</div>
+            <div class="toppills" style="margin:0 0 7px" id="typePills"></div>
+            <div class="sub" style="margin-bottom:5px">出处 · 单选（无需页码）</div>
+            <div class="toppills" style="margin:0" id="srcPills"></div>
+          </div>
+          <div class="btns"><button class="btn pri" onclick="setImp(2)">需求填好了，取话术 ›</button></div>
+        </div>
+
+        <!-- 第2步：三条话术 -->
+        <div id="iw2" style="display:none">
+          <div class="lh"><span class="title">第 2 步 · 复制话术给外部 AI</span></div>
+          <div class="card tint-a"><div class="sub">每条话术都已带上第 1 步填的需求。复制去任意免费 AI，配上资料文件用。</div></div>
+          <div class="card">
+            <div class="row" style="margin-bottom:5px"><span class="title" style="font-size:12.5px">话术① 文字版（给我看）</span><span class="tag p" onclick="genImp(1)" style="cursor:pointer">生成</span></div>
+            <div class="sub">AI 输出文字版给你核对 — 不用粘回 App</div>
+          </div>
+          <div class="card">
+            <div class="row" style="margin-bottom:5px"><span class="title" style="font-size:12.5px">话术② JSON 导入版</span><span class="tag p" onclick="genImp(2)" style="cursor:pointer">生成</span></div>
+            <div class="sub">AI 输出 knowledge + questions，粘回 App 预览入库</div>
+          </div>
+          <div class="promptbox" id="impPrompt">点上面「生成」，话术会显示在这里，再点下方复制。</div>
+          <div class="btns"><button class="btn pri" onclick="copyImp()">复制当前话术 → 外部 AI</button></div>
+          <div class="mark" style="margin:11px 20px 0">顺序：先在同一个 AI 对话里用话术①出文字版→你看过确认→再发话术②，AI 会基于刚才的文字版出 JSON</div>
+          <div class="btns" style="margin-top:10px"><button class="btn gho" onclick="setImp(1)">‹ 改需求</button><button class="btn sag" onclick="setImp(3)">去粘 JSON ›</button></div>
+        </div>
+
+        <!-- 第3步：JSON -->
+        <div id="iw3" style="display:none">
+          <div class="lh"><span class="title">第 3 步 · 粘 JSON → 预览</span></div>
+          <div class="card"><div class="sub" id="needSummary">7年级 · 数学 · 浙教版</div></div>
+          <div class="card"><textarea class="f" id="jsonText" rows="10" placeholder='粘贴 AI 返回的 JSON：{"knowledge":[...],"questions":[...]}' oninput="state.jsonText=this.value"></textarea></div>
+          <div class="btns"><button class="btn gho" onclick="setImp(2)">‹ 取话术</button><button class="btn pri" onclick="go('preview')">解析并预览 ›</button></div>
+        </div>
+      </div>
+
+      <!-- ============ 导入预览确认（可编辑） ============ -->
+      <div class="page" id="preview">
+        <div class="top"><span class="back" onclick="back()"></span><h2>导入预览 · 待确认</h2><span class="tag a">可逐条改</span></div>
+        <div class="card tint-t"><div class="title" style="font-size:13px">改好再入库</div><div class="sub" style="margin-top:3px">每条都能点「改」编辑内容 · 取消勾选的不导入</div></div>
+        <div class="lh" style="margin-top:8px"><span class="title">知识点清单 · 3</span><span class="tag v">→ 知识点库</span></div>
+        <div id="pvKnowledge"></div>
+        <div class="lh" style="margin-top:8px"><span class="title">题库清单 · 3</span><span class="tag g">→ 题库</span></div>
+        <div id="pvQuestions"></div>
+        <div class="btns"><button class="btn gho" onclick="savePv('knowledge')">存入知识点库</button><button class="btn pri" onclick="savePv('questions')">存入题库</button></div>
+      </div>
+
+      <!-- ============ 生成流程 · 双路径 ============ -->
+      <div class="page" id="flow">
+        <div class="top"><span class="back" onclick="back()"></span><h2>生成上课流程</h2><span class="act" onclick="toast('流程已保存')">保存</span></div>
+        <div class="card tint-p">
+          <div class="row"><span class="sub">当前学生</span><span class="title"><span id="fName">张三</span> · <span id="fGrade">高二数学</span></span></div>
+          <div class="sub" style="margin-top:5px">前状态 / 分数 / 标签 / 补充自动带入 · <span style="color:var(--purple);cursor:pointer" onclick="go('student')">去编辑 ›</span></div>
+        </div>
+        <div style="display:flex;gap:9px;margin:0 20px 12px">
+          <div class="pathcard on" id="pa-local" onclick="setPath('local')"><div class="pt">A · 本地框架</div><div class="pd">按关联规则直接生成<br>离线 · 不用 AI</div></div>
+          <div class="pathcard" id="pa-ai" onclick="setPath('ai')"><div class="pt">B · 外部 AI 话术</div><div class="pd">复制提示词出去<br>让 AI 出流程 + 话术</div></div>
+        </div>
+
+        <!-- 路径 A -->
+        <div id="pathLocal">
+          <div class="lh"><span class="title">5 阶段 · 每阶段可勾素材</span></div>
+          <div id="stageList"></div>
+          <div class="btns"><button class="btn sag" onclick="genLocal()">本地生成流程</button></div>
+          <div class="btns" style="margin-top:8px"><button class="btn pnk" onclick="openPaper('flow')">把 5 阶段导出成组卷</button></div>
+          <div class="mark" style="margin:12px 20px 0">阶段 1 课前回顾同时挂知识点和错题；每阶段选的素材都能一键导出到组卷，直接放笔记软件里上课</div>
+        </div>
+
+        <!-- 路径 B -->
+        <div id="pathAi">
+          <div class="card tint-a">
+            <div class="title" style="font-size:12.5px;margin-bottom:5px">先补需求（学生信息已自动带入）</div>
+            <div class="sub">本次要讲：<span id="fName3">二次函数单调性</span></div>
+            <div class="sub" style="margin-top:3px">学生：年级 / 科目 / 教材 / 前状态 / 分数 / 补充 — 全部自动进话术</div>
+            <div class="sub" style="color:var(--purple);cursor:pointer;margin-top:4px" onclick="go('student')">改学生现状 ›</div>
+          </div>
+          <div class="card">
+            <div class="title" style="margin-bottom:6px;font-size:13px">其他要求（可选）</div>
+            <textarea class="f" id="flowExtra" rows="2" placeholder="如：多讲基础、少讲难题、45分钟" oninput="state.flowExtra=this.value"></textarea>
+          </div>
+          <div class="btns"><button class="btn sag" onclick="genPrompt()">生成话术</button><button class="btn pri" onclick="copyText(3)">复制话术 → 外部 AI</button></div>
+          <div class="promptbox" id="promptbox">点「生成话术」，会把学生现状 + 需求拼成提示语，复制去任意外部 AI 用。</div>
+          <div class="mark" style="margin:12px 20px 0">App 不联网、不要 key、不花钱。话术只生成文本，流程由外部 AI 出。</div>
+        </div>
+      </div>
+
+      <!-- ============ 编辑学生现状 ============ -->
+      <div class="page" id="student">
+        <div class="top"><span class="back" onclick="back()"></span><h2>编辑学生现状</h2><span class="act" onclick="saveStudent()">保存</span></div>
+        <div class="card tint-p">
+          <div class="sub" style="margin-bottom:7px">切换学生（各自独立保存）</div>
+          <div class="toppills" id="stdPills" style="margin:0"></div>
+        </div>
+        <div class="card">
+          <div class="metarow"><span class="sub">姓名</span><input class="f" id="eName" style="width:160px"></div>
+          <div class="metarow"><span class="sub">学段学科</span><input class="f" id="eGrade" style="width:160px"></div>
+          <div class="metarow"><span class="sub">考试分数</span><input class="f" id="eScore" style="width:160px" placeholder="如 82 / 100"></div>
+        </div>
+        <div class="card">
+          <div class="title" style="margin-bottom:6px;font-size:13px">前状态（自动进话术）</div>
+          <textarea class="f" id="eState" rows="2" placeholder="如：有基础，但单调性概念容易混淆"></textarea>
+        </div>
+        <div class="card">
+          <div class="sub" style="margin-bottom:6px">学科标签（可增删）</div>
+          <div class="toppills" id="eSubTags" style="margin:0 0 8px"></div>
+          <div class="row"><input class="f" id="eSubIn" placeholder="输入学科标签" style="flex:1"><button class="btn gho" style="flex:none;padding:7px 12px" onclick="addTag('sub')">添加</button></div>
+        </div>
+        <div class="card">
+          <div class="sub" style="margin-bottom:6px">教材版本标签（可增删）</div>
+          <div class="toppills" id="eTbTags" style="margin:0 0 8px"></div>
+          <div class="row"><input class="f" id="eTbIn" placeholder="输入教材标签" style="flex:1"><button class="btn gho" style="flex:none;padding:7px 12px" onclick="addTag('tb')">添加</button></div>
+        </div>
+        <div class="card">
+          <div class="title" style="margin-bottom:6px;font-size:13px">其他补充（个人情况，自动进话术）</div>
+          <textarea class="f" id="eExtra" rows="3" placeholder="如：计算慢、易粗心、上次月考导数失分多"></textarea>
+        </div>
+        <div class="btns"><button class="btn gho" onclick="back()">取消</button><button class="btn pri" onclick="saveStudent()">保存 · 话术自动带入</button></div>
+      </div>
+
+      <!-- ============ 我的 ============ -->
+      <div class="page" id="me">
+        <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v6.1</span></div></div>
+        <div class="lh"><span class="title">数据与资料</span></div>
+        <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
+        <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
+        <div class="card" onclick="toast('电脑端：导入两份 PDF → 框选题目和答案 → 导出 JSON')" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💻 电脑录入说明</div><div class="sub" style="margin-top:3px">双 PDF 框选 · 自动裁题 · 答案按顺序对应</div></div><span class="sub">›</span></div></div>
+        <div class="lh"><span class="title">工具</span></div>
+        <div class="card" onclick="openPhoto()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📷 拍照组卷</div><div class="sub" style="margin-top:3px">拍题找原题，顺带链接举一反三</div></div><span class="sub">›</span></div></div>
+        <div class="card" onclick="go('formula')" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">∑ 公式编辑</div><div class="sub" style="margin-top:3px">LaTeX 存 · KaTeX 显示 · 语音口述</div></div><span class="sub">›</span></div></div>
+        <div class="card" onclick="go('student')" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">👤 学生档案</div><div class="sub" style="margin-top:3px">编辑现状 · 自动生成话术时带入</div></div><span class="sub">›</span></div></div>
+        <div class="lh"><span class="title">关于</span></div>
+        <div class="card"><div class="sub">不调用内置 AI、不需要 key、不花钱。话术复制去外部 AI；举一反三只检索题库已有题；拍照匹配为本地演示。</div></div>
+      </div>
+
+    </div>
+    <div class="tabbar">
+      <div class="tb on" id="t-home" onclick="go('home')"><span class="ti"></span>备课</div>
+      <div class="tb" id="t-kb" onclick="go('kb')"><span class="ti"></span>知识点库</div>
+      <div class="tb" id="t-bank" onclick="go('bank')"><span class="ti"></span>题库</div>
+      <div class="tb" id="t-imp" onclick="go('imp')"><span class="ti"></span>导入</div>
+      <div class="tb" id="t-me" onclick="go('me')"><span class="ti"></span>我的</div>
+    </div>
+  </div>
+</div>
+
+<!-- 导出资料给电脑 -->
+<div class="ov" id="exportLibOv">
+  <div class="ovbox">
+    <div class="oh"><h3>导出资料给电脑</h3><span class="x" onclick="closeOv2('exportLibOv')">×</span></div>
+    <div class="sub" style="margin-bottom:12px">勾选要带走的资料 → 生成 JSON → 在电脑端「手机资料」导入。导入后新框自动挂这些来源。</div>
+    <div id="exportLibList"></div>
+    <div class="btns" style="margin-top:12px"><button class="btn gho" onclick="closeOv2('exportLibOv')">取消</button><button class="btn pri" onclick="genExportLib()">生成导出 JSON</button></div>
+    <div class="jsonprev" id="exportLibJson" style="display:none"></div>
+    <div class="btns" id="exportLibDone" style="display:none;margin-top:8px"><button class="btn sag" onclick="copyExportLib()">复制 JSON → 电脑导入</button></div>
+  </div>
+</div>
+
+<!-- 备份与恢复 -->
+<div class="ov" id="backupOv">
+  <div class="ovbox">
+    <div class="oh"><h3>备份与恢复</h3><span class="x" onclick="closeOv2('backupOv')">×</span></div>
+    <div class="card tint-p" style="margin:0 0 12px"><div class="title" style="font-size:13px">📦 当前数据</div><div class="sub" id="bkSummary" style="margin-top:4px"></div></div>
+    <div class="lh" style="margin:6px 0 8px"><span class="title">备份出去</span><span class="tag v">文件 / 剪贴板</span></div>
+    <div class="sub" style="margin:0 0 8px">下载的文件会进手机「文件 / 下载」App，可以存网盘、发微信收藏；复制则可直接粘到备忘录。</div>
+    <div class="btns" style="margin:0 0 8px"><button class="btn pri" onclick="downloadBackup()">下载备份文件</button><button class="btn gho" onclick="copyBackup()">复制 JSON</button></div>
+    <div class="jsonprev" id="bkJson" style="display:none"></div>
+    <div class="lh" style="margin:14px 0 8px"><span class="title">恢复回来</span><span class="tag g">覆盖当前数据</span></div>
+    <div class="sub" style="margin:0 0 8px">选备份文件或粘贴 JSON → 先看摘要 → 确认覆盖。</div>
+    <input class="f" type="file" id="bkFile" accept=".json,application/json" onchange="pickBackupFile(this)" style="margin-bottom:8px;font-size:11px">
+    <textarea class="f" id="bkText" rows="4" placeholder="或粘贴备份 JSON…"></textarea>
+    <div class="btns"><button class="btn gho" onclick="parseBackup()">解析备份</button></div>
+    <div id="bkParsed" style="display:none;margin-top:10px">
+      <div class="card tint-t" style="margin:0 0 8px"><div class="title" style="font-size:12.5px">备份摘要</div><div class="sub" id="bkParsedInfo" style="margin-top:4px"></div></div>
+      <div class="btns" style="margin:0"><button class="btn pnk" onclick="doRestore()">确认覆盖恢复</button></div>
+    </div>
+    <div class="mark" style="margin-top:14px">恢复会替换全部数据（学生 / 备课流程 / 组卷 / 导入需求 / 资料清单）。当前数据还没备份过的话，先点上面「下载备份文件」。</div>
+  </div>
+</div>
+
+<!-- 拍照组卷 -->
+<div class="ov" id="photoOv">
+  <div class="ovbox">
+    <div class="oh"><h3>拍照组卷</h3><span class="x" onclick="closeOv2('photoOv')">×</span></div>
+    <div class="card tint-p" style="margin:0 0 12px"><div class="title" style="font-size:12.5px">拍题 → 找原题 → 举一反三</div><div class="sub" style="margin-top:3px">本地检索题库，不调用 AI、不生成新题</div></div>
+    <input class="f" type="file" accept="image/*" capture="environment" id="photoFile" onchange="photoPick(this)" style="margin-bottom:8px">
+    <div class="btns" style="margin:0"><button class="btn pri" onclick="photoRecognize()">📷 拍照识别</button><button class="btn gho" onclick="photoDemo()">用示例题演示</button></div>
+    <div id="photoResult" style="display:none;margin-top:12px">
+      <div class="lh" style="margin:0 0 8px"><span class="title">识别到的题目</span><span class="tag g">题库匹配</span></div>
+      <div class="card" id="photoMatchCard"></div>
+      <div class="lh" style="margin:12px 0 8px"><span class="title">举一反三 · 题库内检索</span><span class="sub" id="photoRelatedCount"></span></div>
+      <div id="photoRelated"></div>
+      <div class="btns"><button class="btn pnk" onclick="photoToPaper()">加入组卷</button></div>
+    </div>
+    <div class="mark" style="margin-top:14px">原型演示：图片不上传、不联网；「拍照识别」用本地题库匹配模拟。真机要自动认字，可接外部 AI 话术或本地 OCR，不在这里花钱。</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let hist=['home'];
+const tabMap={home:'home',kb:'kb',bank:'bank',imp:'imp',me:'me'};
+
+/* 学生档案 */
+const students={
+  '张三':{name:'张三',grade:'高二数学',state:'有基础，单调性易混',score:'82 / 100',subTags:['数学','函数'],tbTags:['人教A版','必修一'],extra:'计算慢、易粗心'},
+  '李四':{name:'李四',grade:'高一数学',state:'零基础，公式记不住',score:'68 / 100',subTags:['数学'],tbTags:['浙教版','必修一'],extra:'计算慢，需要分步讲'},
+  '王五':{name:'王五',grade:'高二英语',state:'语法弱，阅读还行',score:'91 / 100',subTags:['英语','语法'],tbTags:['外研版','选修二'],extra:'冲刺提分'}
+};
+let curStudent='张三';
+const cur=()=>students[curStudent];
+
+/* 题库 / 知识点库：题型 + 用途 + 难度 + 考频（考频自己设；智能组卷靠这些筛）
+   type = 题型：选择题 / 填空题 / 计算题…；role = 用途：例题 / 练习（决定组卷放哪块） */
+const LEVELS=['基础','进阶','挑战'];
+const FREQ=['高频','中频','低频'];
+const Q_TYPES=['选择题','填空题','计算题','证明题','解答题','应用题','判断题','作图题','其他'];
+const ROLES=['例题','练习'];
+const qBank=[
+  {id:'q1',stem:'求 f(x)=x²−4x+3 的增区间',subject:'数学',grade:'高二',knowledge:'二次函数单调性',type:'计算题',role:'例题',difficulty:'基础',freq:'高频',source:'讲义 P12',on:true},
+  {id:'q2',stem:'判断 f(x)=−x²+2x 在 [0,2] 的增减',subject:'数学',grade:'高一',knowledge:'二次函数单调性',type:'解答题',role:'练习',difficulty:'基础',freq:'中频',source:'作业 12/05',on:true},
+  {id:'q3',stem:'证明 f(x)=1/x 在 (0,+∞) 递减',subject:'数学',grade:'高一',knowledge:'函数单调性',type:'证明题',role:'练习',difficulty:'进阶',freq:'中频',source:'讲义 P15',on:true},
+  {id:'q4',stem:'已知 f(x)=x²−2ax+1 在 [1,+∞) 递增，求 a 的范围',subject:'数学',grade:'高二',knowledge:'二次函数单调性',type:'解答题',role:'练习',difficulty:'挑战',freq:'高频',source:'题库',on:true},
+  {id:'q5',stem:'求 y=x³−3x 的单调区间',subject:'数学',grade:'高二',knowledge:'导数与单调性',type:'计算题',role:'例题',difficulty:'进阶',freq:'高频',source:'讲义 P20',on:true},
+  {id:'q6',stem:'讨论 f(x)=x+1/x (x>0) 的单调性',subject:'数学',grade:'高二',knowledge:'函数单调性',type:'解答题',role:'练习',difficulty:'挑战',freq:'低频',source:'练习册',on:true},
+  {id:'q7',stem:'用定义法证明 f(x)=−x²+1 在 (0,+∞) 递减',subject:'数学',grade:'高一',knowledge:'定义法判定',type:'证明题',role:'练习',difficulty:'基础',freq:'低频',source:'作业',on:true},
+  {id:'q8',stem:'比较 x²−2x 与 x²−4x 的单调区间',subject:'数学',grade:'高一',knowledge:'二次函数单调性',type:'计算题',role:'练习',difficulty:'进阶',freq:'高频',source:'题库',on:true}
+];
+const kBank=[
+  {term:'二次函数单调性',subject:'数学',grade:'高一',type:'计算题',difficulty:'进阶',freq:'高频',path:'数学 › 函数 › 二次函数',count:5,tags:['函数','单调性','薄弱点']},
+  {term:'定义法判定',subject:'数学',grade:'高一',type:'证明题',difficulty:'基础',freq:'低频',path:'数学 › 函数 › 单调性',count:2,tags:['方法','证明']},
+  {term:'函数单调性',subject:'数学',grade:'高一',type:'证明题',difficulty:'基础',freq:'中频',path:'数学 › 函数',count:4,tags:['函数','基础']},
+  {term:'导数与单调性',subject:'数学',grade:'高二',type:'计算题',difficulty:'挑战',freq:'高频',path:'数学 › 导数',count:3,tags:['导数','压轴']},
+  {term:'定语从句',subject:'英语',grade:'高二',type:'选择题',difficulty:'进阶',freq:'中频',path:'英语 › 语法',count:6,tags:['语法','从句']}
+];
+/* 知识点库筛选：同维度 OR，跨维度 AND；视图可保存并随备份走 */
+let kbFilter={kw:'',subject:[],grade:[],type:[],difficulty:[],freq:[],tag:[],countMin:0};
+let kbViews=[];
+const KB_DIMS={subject:'学科',grade:'年级',type:'题型',difficulty:'难度',freq:'考频',tag:'标签'};
+const uniq=(arr)=>Array.from(new Set(arr));
+/* 筛选条件收纳：点“多选”标题展开/收起，选项用事件委托，手机上点整行都能响应 */
+let kbOpen={},sfOpen={};
+function escA(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;')}
+function filterGroup(scope,dim,label,vals,selected,opts){
+  opts=opts||{};
+  const sel=(selected||[]).map(String);
+  const open=!!(scope==='kb'?kbOpen[dim]:sfOpen[dim]);
+  const labelOf=opts.labelOf||function(v){return String(v)};
+  const selText=sel.length?(opts.selectedText?opts.selectedText(sel):('已选 '+sel.length+' 项')):'多选';
+  const all=opts.noAll?'':'<span class="chip '+(sel.length?'':'on')+'" data-filter-chip data-scope="'+scope+'" data-dim="'+dim+'" data-val="__all__">全部</span>';
+  const chips=vals.map(function(v){
+    const on=sel.indexOf(String(v))>=0;
+    return '<span class="chip '+(on?'on':'')+'" data-filter-chip data-scope="'+scope+'" data-dim="'+dim+'" data-val="'+escA(v)+'">'+escA(labelOf(v))+'</span>';
+  }).join('');
+  return '<div class="fgroup">'+
+    '<div class="fhead'+(open?' open':'')+'" data-filter-head data-scope="'+scope+'" data-dim="'+dim+'">'+
+      '<span>'+escA(label)+' <span class="pmini">多选</span></span>'+
+      '<span class="fsum">'+escA(selText)+' '+(open?'▴':'▾')+'</span>'+
+    '</div>'+
+    '<div class="fbody" style="display:'+(open?'block':'none')+'"><div class="toppills" style="margin:0">'+all+chips+'</div></div>'+
+  '</div>';
+}
+function toggleFilterGroup(scope,dim){
+  if(scope==='kb'){kbOpen[dim]=!kbOpen[dim];renderKBank();}
+  else{sfOpen[dim]=!sfOpen[dim];renderSmartUI();}
+}
+document.addEventListener('click',function(e){
+  const head=e.target.closest&&e.target.closest('[data-filter-head]');
+  if(head){toggleFilterGroup(head.getAttribute('data-scope'),head.getAttribute('data-dim'));return;}
+  const c=e.target.closest&&e.target.closest('[data-filter-chip]');
+  if(!c)return;
+  const sc=c.getAttribute('data-scope'),dim=c.getAttribute('data-dim'),val=c.getAttribute('data-val');
+  if(sc==='kb'){
+    if(dim==='countMin'){kbFilter.countMin=parseInt(val,10)||0;renderKBank();return;}
+    toggleKbFilter(dim,val);
+  }else{
+    toggleSmartFilter(dim,val);
+  }
+});
+function guessQType(s){
+  s=String(s||'');
+  if(/证明|求证/.test(s))return '证明题';
+  if(/判断|正确的是|不正确的是/.test(s))return '判断题';
+  if(/选择|下列选项中/.test(s))return '选择题';
+  if(/填空|横线/.test(s))return '填空题';
+  if(/应用|实际问题|方案/.test(s))return '应用题';
+  if(/作图|画出/.test(s))return '作图题';
+  return '计算题';
+}
+/* 兼容旧备份：旧版 type 存的是例题/练习，迁到 role，type 重新推断 */
+function normalizeBanks(){
+  qBank.forEach(q=>{
+    if(ROLES.indexOf(q.type)>=0){if(!q.role)q.role=q.type;q.type=guessQType(q.stem);}
+    if(!q.role)q.role='练习';
+    if(!q.type)q.type=guessQType(q.stem);
+  });
+  kBank.forEach(k=>{if(!k.type)k.type=guessQType(k.term);});
+}
+
+/* 导入需求（默认上次填写） */
+const meta={grade:'7 年级',subject:'数学',book:'浙教版'};
+const metaOpts={grade:['7 年级','8 年级','9 年级','高一','高二','高三'],subject:['数学','英语','物理','化学','语文'],book:['浙教版','人教A版','北师大版','外研版','苏教版']};
+const impTags={types:['知识点','例题'],src:'讲义'};
+const state={content:'',flowExtra:'',jsonText:'',needStudent:'',currentImpPrompt:''};
+const srcTypes=['手写笔记','讲义','练习册','书籍教材','作业'];
+const selSrcTypes=['手写笔记'];
+let impStep=1,paperMode='flow',pickFrom=null,pickScroll=0,pickAnchor=null;
+
+/* 5 阶段素材 */
+const stages=[
+  {n:'课前回顾',t:'3 分钟',k:['函数单调性定义','二次函数单调性'],q:['错题：求 f(x)=x²−4x+3 增区间']},
+  {n:'知识点讲解',t:'12 分钟',k:['二次函数单调性'],q:[]},
+  {n:'例题精讲',t:'10 分钟',k:[],q:['求 f(x)=x²−4x+3 增区间','判断 f(x)=−x²+2x 增减']},
+  {n:'举一反三',t:'15 分钟',k:[],q:['题库同类题 3 道']},
+  {n:'布置作业',t:'5 分钟',k:['二次函数单调性'],q:['练习 2 道']}
+];
+
+function go(id){
+  if(!pickFrom)document.querySelectorAll('.pickback').forEach(e=>e.style.display='none');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  document.querySelectorAll('.tb').forEach(t=>t.classList.remove('on'));
+  if(tabMap[id]){document.getElementById('t-'+tabMap[id]).classList.add('on');hist=[id];}
+  else if(hist[hist.length-1]!==id) hist.push(id);
+  document.getElementById('pages').scrollTop=0;
+  if(id==='flow'){renderStudent();renderStages();}
+  if(id==='student') renderStudentEdit();
+  if(id==='preview'){renderNeed();renderPv();}
+}
+function back(){hist.pop();go(hist[hist.length-1]||'home');}
+/* 从备课台/知识点卡片去库里勾素材：记住来源，留返回条 */
+const pageName={home:'备课工作台',knowledge:'知识点卡片',flow:'生成上课流程',kb:'知识点库',bank:'题库',paper:'组卷导出'};
+function goPick(id,el){
+  pickFrom=document.querySelector('.page.on')?document.querySelector('.page.on').id:'home';
+  pickScroll=document.getElementById('pages').scrollTop;
+  pickAnchor=el||null;
+  go(id);
+  const bar=document.getElementById(id==='kb'?'kbBack':'bankBack');
+  const txt=document.getElementById(id==='kb'?'kbBackTxt':'bankBackTxt');
+  if(bar&&txt){txt.textContent=(pageName[pickFrom]||'来源页')+(pickAnchor?' · 原板块':'');bar.style.display='block';}
+}
+function backToPick(){
+  const t=pickFrom||'home',sc=pickScroll,an=pickAnchor;
+  pickFrom=null;pickAnchor=null;
+  document.querySelectorAll('.pickback').forEach(e=>e.style.display='none');
+  go(t);
+  document.getElementById('pages').scrollTop=sc;
+  if(an){
+    an.classList.remove('flash');void an.offsetWidth;an.classList.add('flash');
+    setTimeout(()=>an.classList.remove('flash'),1500);
+  }
+  toast('已回到'+(pageName[t]||'')+' · 原位置');
+}
+let tt;
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1900);}
+function tick(el){el.classList.toggle('on');el.textContent=el.classList.contains('on')?'✓':'';}
+function chip(el){const b=el.parentElement;b.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');}
+function fold(id){const e=document.getElementById(id);const on=e.style.display!=='none';e.style.display=on?'none':'block';const a=e.previousElementSibling.querySelector('.ar');if(a)a.textContent=on?'▸':'▾';}
+function remember(){toast('已记住上次作业 5 题，下次可直接勾选');}
+
+/* 学生 */
+function cycleStudent(){
+  const ks=Object.keys(students);curStudent=ks[(ks.indexOf(curStudent)+1)%ks.length];
+  renderStudent();toast('已切换学生：'+curStudent);
+}
+function renderStudent(){
+  const s=cur();const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  set('hName',s.name);set('hGrade',s.grade);set('hState',s.state);set('hScore',s.score);set('hExtra',s.extra||'无');
+  set('fName',s.name);set('fGrade',s.grade);set('fName2',s.name);
+  document.getElementById('hTags').innerHTML=s.subTags.map(t=>'<span class="tag">'+t+'</span>').join('')+s.tbTags.map(t=>'<span class="tag v">'+t+'</span>').join('');
+  renderStudentEdit();
+}
+function tagHtml(arr,type){return arr.map((t,i)=>'<span class="chip on d" style="cursor:default">'+t+'<span class="x" onclick="delTag(\''+type+'\','+i+')">×</span></span>').join('');}
+function renderStudentEdit(){
+  if(!document.getElementById('eName'))return;
+  document.getElementById('stdPills').innerHTML=Object.keys(students).map(k=>'<span class="chip'+(k===curStudent?' on':'')+'" onclick="pickStudent(\''+k+'\')">'+k+'</span>').join('');
+  const s=cur();
+  document.getElementById('eName').value=s.name;document.getElementById('eGrade').value=s.grade;
+  document.getElementById('eScore').value=s.score;document.getElementById('eState').value=s.state;document.getElementById('eExtra').value=s.extra||'';
+  document.getElementById('eSubTags').innerHTML=tagHtml(s.subTags,'sub');
+  document.getElementById('eTbTags').innerHTML=tagHtml(s.tbTags,'tb');
+}
+function pickStudent(k){saveStudent(true);curStudent=k;renderStudent();renderStudentEdit();toast('切换到 '+k);}
+function saveStudent(silent){
+  const s=cur();
+  s.name=document.getElementById('eName').value.trim()||s.name;
+  s.grade=document.getElementById('eGrade').value.trim()||s.grade;
+  s.score=document.getElementById('eScore').value.trim();
+  s.state=document.getElementById('eState').value.trim();
+  s.extra=document.getElementById('eExtra').value.trim();
+  renderStudent();
+  if(!silent){toast('已保存 · 生成话术时自动带入');back();}
+}
+function addTag(type){
+  const key=type==='sub'?'eSubIn':'eTbIn';const v=document.getElementById(key).value.trim();if(!v)return;
+  cur()[type==='sub'?'subTags':'tbTags'].push(v);document.getElementById(key).value='';renderStudentEdit();toast('已添加（记得保存）');
+}
+function delTag(type,i){cur()[type==='sub'?'subTags':'tbTags'].splice(i,1);renderStudentEdit();toast('已删除（记得保存）');}
+
+/* 流程双路径 */
+function setPath(p){
+  document.getElementById('pa-local').classList.toggle('on',p==='local');
+  document.getElementById('pa-ai').classList.toggle('on',p==='ai');
+  document.getElementById('pathLocal').style.display=p==='local'?'block':'none';
+  document.getElementById('pathAi').style.display=p==='ai'?'block':'none';
+}
+function renderStages(){
+  document.getElementById('stageList').innerHTML=stages.map((s,i)=>{
+    const k=s.k.length?'<div class="sub" style="margin-top:3px">📘 '+s.k.join(' · ')+'</div>':'';
+    const q=s.q.length?'<div class="sub" style="margin-top:3px">📝 '+s.q.join(' · ')+'</div>':'';
+    return '<div class="stage"><div class="sn">'+(i+1)+'</div><div class="sb"><div class="row"><span class="title" style="font-size:12.5px">'+s.n+'</span><span class="sub">'+s.t+'</span></div>'+k+q+
+      '<div class="sl" onclick="toast(\'从库里勾选素材\')">＋ 勾知识点 / 题目</div>'+
+      '<div class="sl" onclick="openPaper(\'flow\')">↗ 导出此阶段到组卷</div></div></div>';
+  }).join('');
+}
+function genLocal(){toast('本地流程已生成：5 阶段，回顾含知识点+错题');document.getElementById('stageList').scrollIntoView({behavior:'smooth'});}
+function genPrompt(){
+  const s=cur(),extra=state.flowExtra||'无';
+  const p='你是资深家教老师，请设计一份 45 分钟的上课流程，并写出老师可直接念的课堂话术。\n\n'+
+  '【学生情况 · 当前备课学生 '+s.name+'】\n'+
+  '- 学段学科：'+s.grade+'\n- 前状态：'+s.state+'\n- 考试分数：'+s.score+'\n'+
+  '- 学科标签：'+s.subTags.join(' / ')+'\n- 教材版本：'+s.tbTags.join(' / ')+'\n'+
+  '- 其他补充：'+(s.extra||'无')+'\n- 其他要求：'+extra+'\n\n'+
+  '【本次要讲】二次函数单调性\n'+
+  '【素材 · 均来自我的题库，直接可用，不要新编题】\n'+
+  '  回顾：函数单调性定义 · 错题「求 f(x)=x²−4x+3 增区间」\n'+
+  '  例题：① 求 f(x)=x²−4x+3 增区间 ② 判断 f(x)=−x²+2x 增减\n'+
+  '  练习：③ 证明 f(x)=1/x 在 (0,+∞) 递减\n\n'+
+  '【流程要求】1 课前回顾（知识点+错题）3 分钟；2 知识点讲解 12 分钟；3 例题精讲 10 分钟；4 举一反三 15 分钟；5 布置作业 5 分钟\n'+
+  '【输出格式】按阶段分段，每段：时间 / 老师说什么（可直接念的话术）/ 学生做什么 / 用哪个知识点或题目。不要额外解释。';
+  document.getElementById('promptbox').textContent=p;toast('话术已生成，已带入 '+s.name+' 的现状');
+}
+
+/* ============ 组卷双模式 ============ */
+function openPaper(mode){setPaperMode(mode);go('paper');}
+function setPaperMode(m){
+  paperMode=m;
+  document.getElementById('pm-flow').classList.toggle('on',m==='flow');
+  document.getElementById('pm-free').classList.toggle('on',m==='free');
+  document.getElementById('pm-smart').classList.toggle('on',m==='smart');
+  document.getElementById('paperFlow').style.display=m==='flow'?'block':'none';
+  document.getElementById('paperFree').style.display=m==='free'?'block':'none';
+  document.getElementById('paperSmart').style.display=m==='smart'?'block':'none';
+  document.getElementById('paperCount').textContent=m==='flow'?'讲义 · 5 个板块':m==='smart'?'讲义 · 自动挑题':'讲义 · '+freeBlocks.length+' 个板块';
+  if(m==='flow')renderFlowBlocks();else if(m==='free')renderFreeBlocks();else renderSmartUI();
+}
+
+/* 板块数据 */
+const tagColor={知识点:'v',例题:'p',练习:'',作业:'g',回顾:'a'};
+let blockSeq=10;
+const flowBlocksData=[
+  {type:'回顾',title:'课前回顾 · 旧知识点',items:['函数单调性定义（上次课）','错题：求 f(x)=x²−4x+3 增区间']},
+  {type:'知识点',title:'知识点讲解 · 二次函数单调性',items:['开口向上时对称轴左侧递减、右侧递增…']},
+  {type:'例题',title:'例题精讲',items:['例 1　求 f(x)=x²−4x+3 的增区间','例 2　判断 f(x)=−x²+2x 的增减']},
+  {type:'练习',title:'举一反三 · 同类题',items:['练 1　证明 f(x)=1/x 在 (0,+∞) 递减','练 2　比较 x²−2x 与 x²−4x 的单调区间']}
+];
+const flowHwData=[{type:'作业',title:'阶段 5 · 布置作业',items:['作业 1　求 f(x)=x²−6x+5 的单调区间','作业 2　用定义法证明 f(x)=−x²+1 在 (0,+∞) 递减']}];
+let freeBlocks=[
+  {id:1,type:'知识点',title:'二次函数单调性',items:['开口向上时，对称轴左侧递减、右侧递增…']},
+  {id:2,type:'例题',title:'',items:['例 1　求 f(x)=x²−4x+3 的增区间','例 2　判断 f(x)=−x²+2x 的增减']},
+  {id:3,type:'练习',title:'',items:['练 1　证明 f(x)=1/x 在 (0,+∞) 递减']}
+];
+let freeHw=[{id:4,type:'作业',title:'课后作业',items:['作业 1　求 f(x)=x²−6x+5 的单调区间']}];
+let smartBlocks=[],smartHw=[];
+
+function blockHtml(b,editable){
+  const cls=tagColor[b.type]||'';
+  const isSmart=paperMode==='smart'&&(smartBlocks.some(x=>x.id===b.id)||smartHw.some(x=>x.id===b.id));
+  const items=b.items.map((x,i)=>{
+    const ex=x.indexOf('例 ')===0,pr=x.indexOf('练 ')===0;
+    const canSwap=isSmart&&b.type!=='知识点'&&qBank.some(q=>x.indexOf(q.stem)>=0);
+    return '<div class="bo"><span class="'+(ex?'ex':pr?'pr':'')+'">'+x+'</span>'+(canSwap?'<span class="pmini" onclick="swapSmartItem('+b.id+','+i+')">换</span>':'')+'</div>';
+  }).join('');
+  const smartCtl=isSmart?'<span class="pmini" onclick="moveSmart('+b.id+',-1)">↑</span><span class="pmini" onclick="moveSmart('+b.id+',1)">↓</span><span class="pmini" onclick="cycleSmartSort('+b.id+')">'+(b.sort==='manual'?'手动':(b.sort==='freq'?'按考频':'由易到难'))+'</span>':'';
+  return '<div class="blk"><div class="bh"><span class="tag '+cls+'">'+b.type+'</span>'+
+    '<span class="bt">'+(b.title||b.type+'板块')+'</span>'+
+    (editable?'<span class="pmini" onclick="editBlock('+b.id+')">改</span><span class="pmini" onclick="delBlock('+b.id+')">删</span>':'')+smartCtl+
+    '</div>'+items+
+    (editable?'<div class="sub" style="color:var(--purple);margin-top:6px;cursor:pointer" onclick="addItem('+b.id+')">＋ 加内容 / 勾题</div>':'')+
+    (b._edit?editForm(b):'')+'</div>';
+}
+function editForm(b){
+  return '<div class="editcard">'+
+    '<div class="ef"><label>板块标题</label><input class="f" id="bt-'+b.id+'" value="'+b.title.replace(/"/g,'&quot;')+'"></div>'+
+    '<div class="ef"><label>内容（多条用换行分开）</label><textarea class="f" rows="3" id="bi-'+b.id+'">'+b.items.map(x=>x.replace(/^(例|练|作业)\s*\d+\s*/,'')).join('\n')+'</textarea></div>'+
+    '<div class="row"><span class="pmini" onclick="cancelEdit('+b.id+')">取消</span><button class="btn sag" style="flex:none;padding:6px 12px" onclick="saveBlock('+b.id+')">保存</button></div>'+
+    '</div>';
+}
+function renderFlowBlocks(){
+  document.getElementById('flowBlocks').innerHTML=flowBlocksData.map(b=>blockHtml(b,false)).join('');
+  document.getElementById('flowHw').innerHTML=flowHwData.map(b=>blockHtml(b,false)).join('');
+}
+function renderFreeBlocks(){
+  document.getElementById('freeBlocks').innerHTML=freeBlocks.map(b=>blockHtml(b,true)).join('');
+  document.getElementById('freeHw').innerHTML=freeHw.map(b=>blockHtml(b,true)).join('');
+  document.getElementById('paperCount').textContent='讲义 · '+(freeBlocks.length+freeHw.length)+' 个板块';
+  document.getElementById('addTypePills').innerHTML=['知识点','例题','练习'].map(t=>'<span class="chip" onclick="addBlock(\''+t+'\')">＋ '+t+'</span>').join('');
+}
+function toggleAddBox(){const e=document.getElementById('addBox');e.style.display=e.style.display==='none'?'block':'none';}
+function addBlock(type){
+  const id=++blockSeq;
+  if(type==='作业')freeHw.push({id,type,title:'课后作业',items:['作业 '+(freeHw.length+1)+'　新题目']});
+  else{
+    freeBlocks.push({id,type,title:type==='知识点'?'新知识点':type+'板块',items:[type==='知识点'?'知识点讲解内容…':'题目 '+type+' 1']});
+    document.getElementById('addBox').style.display='none';
+  }
+  renderFreeBlocks();toast('已添加「'+type+'」板块，点「改」编辑');
+}
+function findEd(id){return freeBlocks.concat(freeHw,smartBlocks,smartHw).find(x=>x.id===id);}
+function redrawEd(){if(paperMode==='smart')renderSmartBlocks();else renderFreeBlocks();}
+function delBlock(id){
+  freeBlocks=freeBlocks.filter(b=>b.id!==id);freeHw=freeHw.filter(b=>b.id!==id);
+  smartBlocks=smartBlocks.filter(b=>b.id!==id);smartHw=smartHw.filter(b=>b.id!==id);
+  redrawEd();toast('板块已删除');
+}
+function editBlock(id){const b=findEd(id);if(!b)return;b._edit=true;redrawEd();}
+function cancelEdit(id){const b=findEd(id);if(!b)return;b._edit=false;redrawEd();}
+function saveBlock(id){
+  const b=findEd(id);if(!b)return;
+  b.title=document.getElementById('bt-'+id).value.trim()||b.type+'板块';
+  const raw=document.getElementById('bi-'+id).value.trim();
+  const lines=raw?raw.split('\n').filter(x=>x.trim()):[];
+  b.items=b.type==='例题'?lines.map((x,i)=>'例 '+(i+1)+'　'+x):b.type==='练习'?lines.map((x,i)=>'练 '+(i+1)+'　'+x):b.type==='作业'?lines.map((x,i)=>'作业 '+(i+1)+'　'+x):lines;
+  b._edit=false;redrawEd();toast('板块已保存');
+}
+function addItem(id){
+  const b=findEd(id);if(!b)return;
+  b.items.push((b.type==='例题'?'例 ':(b.type==='练习'?'练 ':(b.type==='作业'?'作业 ':'')))+(b.items.length+1)+'　新题目');
+  b._edit=true;redrawEd();toast('已加一条，可直接改');
+}
+function orderedSmartBlocks(){
+  const arr=smartBlocks.slice();
+  arr.sort((a,b)=>{
+    const ia=smartOrder.indexOf(a.id),ib=smartOrder.indexOf(b.id);
+    return (ia<0?999:ia)-(ib<0?999:ib);
+  });
+  return arr;
+}
+function renderSmartBlocks(){
+  document.getElementById('smartBlocks').innerHTML=orderedSmartBlocks().map(b=>{
+    const view=Object.assign({},b,{items:sortedSmartItems(b)});
+    return blockHtml(view,true);
+  }).join('');
+  document.getElementById('smartHw').innerHTML=smartHw.map(b=>blockHtml(Object.assign({},b,{items:sortedSmartItems(b)}),true)).join('');
+  document.getElementById('paperCount').textContent='讲义 · 智能生成 '+(smartBlocks.length+smartHw.length)+' 个板块';
+  renderBlueprint();
+}
+/* 板块内默认由易到难；同难度按考频高→低；可切回手动顺序 */
+function itemDiff(x){
+  const q=qBank.find(v=>x.indexOf(v.stem)>=0);
+  if(q)return q.difficulty;
+  return /挑战/.test(x)?'挑战':/进阶/.test(x)?'进阶':'基础';
+}
+function itemFreq(x){const q=qBank.find(v=>x.indexOf(v.stem)>=0);return q?FREQ.indexOf(q.freq):99;}
+function renderBlueprint(){
+  const box=document.getElementById('smartBlueprint');if(!box)return;
+  const all=orderedSmartBlocks().concat(smartHw);
+  if(!all.length){box.innerHTML='';return;}
+  const rows=[];
+  all.forEach(b=>sortedSmartItems(b).forEach((x,i)=>rows.push('<td>'+b.type+'</td><td>'+(i+1)+'</td><td>'+x.replace(/^(例|练|作业)\s*\d+\s*/,'').replace(/^\[[^\]]+\]\s*/,'')+'</td><td>'+((x.match(/\[([^\]]+)\]/)||[])[1]||'—')+'</td><td>'+(b.type==='知识点'?'—':itemDiff(x))+'</td>')));
+  box.innerHTML='<div class="lh"><span class="title">细目表</span><span class="sub">按当前板块顺序 · 组内由易到难</span></div><table style="font-size:11px"><tr><th>板块</th><th>序号</th><th>题目 / 知识点</th><th>题型</th><th>难度</th></tr><tr>'+rows.join('</tr><tr>')+'</tr></table>';
+}
+
+/* ============ 预览可编辑 ============ */
+const pvData={
+  knowledge:[
+    {id:'k1',title:'二次函数单调性',meta:'7年级·数学·浙教版 / 函数 › 二次函数',tags:'单调性、二次函数',on:true},
+    {id:'k2',title:'定义法判定',meta:'7年级·数学·浙教版',tags:'单调性、定义法',on:true},
+    {id:'k3',title:'导数与单调性',meta:'7年级·数学·浙教版',tags:'导数',on:false,warn:'[模糊:内容] 待核对'}
+  ],
+  questions:[
+    {id:'q1',title:'求 f(x)=x²−4x+3 增区间',meta:'计算题 · 例题 · 挂 k1 · 出处：讲义',on:true},
+    {id:'q2',title:'证明 f(x)=1/x 递减',meta:'证明题 · 练习 · 挂 k1 · 出处：讲义',on:true},
+    {id:'q3',title:'判断 f(x)=−x²+2x 增减',meta:'判断题 · 练习 · 挂 k1 · 出处：讲义',on:false}
+  ]
+};
+function pvCardHtml(x,kind){
+  const cur=pvData[kind].find(y=>y.id===x.id);
+  const checked=cur.on?'on':'';
+  const edit=cur._edit?
+    '<div class="editcard">'+
+      '<div class="ef"><label>'+(kind==='knowledge'?'知识点标题':'题干')+'</label><input class="f" id="pv-t-'+x.id+'" value="'+x.title.replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="ef"><label>'+(kind==='knowledge'?'题型 / 归类 / 标签':'题型 / 用途 / 关联 / 出处')+'</label><input class="f" id="pv-m-'+x.id+'" value="'+x.meta.replace(/"/g,'&quot;')+'"></div>'+
+      (kind==='knowledge'?'<div class="ef"><label>标签（顿号分开）</label><input class="f" id="pv-g-'+x.id+'" value="'+x.tags.replace(/"/g,'&quot;')+'"></div>':'')+
+      '<div class="row"><span class="pmini" onclick="pvCancel(\''+kind+'\',\''+x.id+'\')">取消</span><button class="btn sag" style="flex:none;padding:6px 12px" onclick="pvSave(\''+kind+'\',\''+x.id+'\')">保存</button></div>'+
+    '</div>':'';
+  return '<div class="card"><div class="row"><div class="ck '+checked+'" onclick="pvTick(\''+kind+'\',\''+x.id+'\',this)">'+(cur.on?'✓':'')+'</div>'+
+    '<span class="body" style="font-size:12.5px;flex:1">'+x.title+'</span>'+
+    '<span class="pmini" onclick="pvEdit(\''+kind+'\',\''+x.id+'\')">改</span></div>'+
+    '<div class="sub" style="margin:4px 0 0 25px">'+x.meta+(kind==='knowledge'&&x.tags?' · 标签：'+x.tags:'')+'</div>'+
+    (x.warn?'<div class="warn" style="margin-left:25px">'+x.warn+'</div>':'')+edit+'</div>';
+}
+function renderPv(){
+  document.getElementById('pvKnowledge').innerHTML=pvData.knowledge.map(x=>pvCardHtml(x,'knowledge')).join('');
+  document.getElementById('pvQuestions').innerHTML=pvData.questions.map(x=>pvCardHtml(x,'questions')).join('');
+}
+function pvTick(kind,id,el){
+  const x=pvData[kind].find(y=>y.id===id);x.on=!x.on;
+  el.classList.toggle('on',x.on);el.textContent=x.on?'✓':'';
+}
+function pvEdit(kind,id){const x=pvData[kind].find(y=>y.id===id);x._edit=true;renderPv();}
+function pvCancel(kind,id){const x=pvData[kind].find(y=>y.id===id);x._edit=false;renderPv();}
+function pvSave(kind,id){
+  const x=pvData[kind].find(y=>y.id===id);
+  x.title=document.getElementById('pv-t-'+id).value.trim()||x.title;
+  x.meta=document.getElementById('pv-m-'+id).value.trim()||x.meta;
+  if(kind==='knowledge'){const g=document.getElementById('pv-g-'+id);if(g)x.tags=g.value.trim();}
+  x._edit=false;renderPv();toast('已修改，入库时用改后的内容');
+}
+function savePv(kind){
+  const n=pvData[kind].filter(x=>x.on).length;
+  toast(kind==='knowledge'?'已存入知识点库：'+n+' 条':'已存入题库：'+n+' 道');
+}
+
+/* 导入三步 */
+function setImp(n){
+  impStep=n;
+  for(let i=1;i<=3;i++){
+    document.getElementById('is'+i).classList.toggle('on',i===n);
+    document.getElementById('is'+i).classList.toggle('done',i<n);
+    document.getElementById('iw'+i).style.display=i===n?'block':'none';
+  }
+  renderNeed();
+}
+function cycleMeta(k){const arr=metaOpts[k];meta[k]=arr[(arr.indexOf(meta[k])+1)%arr.length];renderNeed();toast('已改为 '+meta[k]+'（下次默认这个）');}
+function toggleSrcType(t){const i=selSrcTypes.indexOf(t);if(i>=0)selSrcTypes.splice(i,1);else selSrcTypes.push(t);renderNeed();}
+function setNeedStudent(k){state.needStudent=(state.needStudent===k?'':k);renderNeed();}
+function toggleType(t){const i=impTags.types.indexOf(t);if(i>=0)impTags.types.splice(i,1);else impTags.types.push(t);renderNeed();}
+function setSrc(s){impTags.src=s;renderNeed();}
+function renderNeed(){
+  const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  set('mGrade',meta.grade+' ›');set('mSubject',meta.subject+' ›');set('mBook',meta.book+' ›');
+  set('needSummary',meta.grade+' · '+meta.subject+' · '+meta.book+' / 内容：'+(state.content||'未填'));
+  set('pvMeta1',meta.grade+'·'+meta.subject+'·'+meta.book+' / 函数 › 二次函数');
+  set('pvMeta2',meta.grade+'·'+meta.subject+'·'+meta.book+' / 标签：单调性·定义法');
+  const st=document.getElementById('srcTypePills');
+  if(st)st.innerHTML=srcTypes.map(t=>'<span class="chip'+(selSrcTypes.includes(t)?' on':'')+'" onclick="toggleSrcType(\''+t+'\')">'+t+'</span>').join('');
+  const sp=document.getElementById('needStudentPills');
+  if(sp)sp.innerHTML=Object.keys(students).map(k=>'<span class="chip'+(state.needStudent===k?' on':'')+'" onclick="setNeedStudent(\''+k+'\')">'+(state.needStudent===k?'✓ ':'')+k+'</span>').join('');
+  const tp=document.getElementById('typePills');
+  if(tp)tp.innerHTML=['知识点','例题','练习','作业题'].map(t=>'<span class="chip'+(impTags.types.includes(t)?' on':'')+'" onclick="toggleType(\''+t+'\')">'+t+'</span>').join('');
+  const src=document.getElementById('srcPills');
+  if(src)src.innerHTML=['教材','练习册','讲义','作业'].map(t=>'<span class="chip'+(impTags.src===t?' on':'')+'" onclick="setSrc(\''+t+'\')">'+t+'</span>').join('');
+}
+function needText(){
+  const s=state.needStudent?students[state.needStudent]:null;
+  let t='【我的需求 · 请严格贴合】\n';
+  t+='- 资料类型：'+selSrcTypes.join(' / ')+'\n';
+  t+='- 年级：'+meta.grade+' / 科目：'+meta.subject+' / 教材版本：'+meta.book+'\n';
+  t+='- 具体内容：'+(state.content||'（未指定，按资料全文）')+'\n';
+  t+='- 内容类型（我自己选）：'+impTags.types.join('、')+' / 出处：'+impTags.src+'（无页码）\n';
+  if(s){
+    t+='- 关联学生：'+s.name+'，'+s.grade+'，前状态「'+s.state+'」，考试分数 '+s.score+'，补充「'+(s.extra||'无')+'」\n';
+  }
+  return t;
+}
+function genImp(which){
+  const need=needText();
+  let t='';
+  if(which===1){
+    t='你是家教资料整理助手。我会上传资料（'+selSrcTypes.join('、')+'），请识别后输出一份文字版供我核对。\n\n'+
+    need+'\n'+
+    '【输出要求】\n'+
+    '1. 知识点：标题 + 核心讲解（公式用 LaTeX）+ 易错点 / 提醒。\n'+
+    '2. 题目：题干（公式用 LaTeX）+ 答案 + 题型（选择题 / 填空题 / 计算题 / 证明题 / 解答题 等）+ 用途（例题 / 练习，拿不准标 [待定]）。\n'+
+    '3. 严格贴合上面的年级、科目、教材、具体内容，只整理这部分；逐字识别，不改写、不编造；看不清标 [模糊:内容]。\n'+
+    '4. 不要输出年级、科目、教材、出处、页码——这些我在系统里自己选；题型和用途要按第 2 条输出。\n'+
+    '5. 纯文本分节输出，不要 JSON，不要解释性开场白。';
+  }else{
+    t='你是数据结构化助手。请根据你刚才输出的、我已核对过的文字版内容，转成 JSON。\n\n'+
+    need+'\n'+
+    '【输出规则】\n'+
+    '只输出一个 JSON 对象，不要解释文字。\n'+
+    'knowledge 数组（→ 知识点库）：id、grade、subject、textbook、path 数组（学科>章>节>知识点）、title、content、tags、pitfall、type（常见题型：选择题/填空题/计算题/证明题/解答题）、difficulty（基础/进阶/挑战）、freq（高频/中频/低频）；grade/subject/textbook 必须用上面我选定的值。\n'+
+    'questions 数组（→ 题库）：id、stem、type（题型：选择题/填空题/计算题/证明题/解答题/应用题/判断题，绝不是例题/练习）、role（用途："例题" 或 "练习"）、difficulty（基础/进阶/挑战）、freq（高频/中频/低频）、knowledgeIds 数组（指向 knowledge 的 id）、source（用我选定的出处）、answer。\n'+
+    'knowledgeIds 的 id 必须能在 knowledge 里找到，题目才能自动挂上知识点。\n'+
+    'JSON 字符串里 LaTeX 反斜杠要转义（\\frac 写作 \\\\frac）。看不清填 null，不要编造。';
+  }
+  state.currentImpPrompt=t;
+  document.getElementById('impPrompt').textContent=t;
+  toast('话术已生成（已带入需求），点下方复制');
+}
+function copyImp(){
+  let t=state.currentImpPrompt;
+  if(!t){toast('先点上面「生成」');return;}
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('话术已复制，去外部 AI 粘贴')).catch(()=>toast('请长按文本复制'));
+  else toast('请长按文本复制');
+}
+function copyText(which){
+  let t=document.getElementById('promptbox').textContent;
+  if(!t||t.indexOf('点「生成话术」')===0){genPrompt();t=document.getElementById('promptbox').textContent;}
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('话术已复制')).catch(()=>toast('请长按文本复制'));
+  else toast('请长按文本复制');
+}
+function setSeg(el,id,ex,pr){const seg=el.parentElement;seg.querySelectorAll('span').forEach(s=>s.classList.remove('on'));el.classList.add('on');const isEx=el.textContent==='例题';const node=document.getElementById(id);node.innerHTML='<b>'+(isEx?ex:pr)+'</b>　'+node.textContent.replace(/^(例|练)\s*\d+\s*/,'');}
+
+/* ============ 公式编辑：LaTeX + KaTeX ============ */
+let fxTex='x = \\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}';
+const fxSymbols=[
+  ['\\frac{a}{b}','½','分数'],['\\sqrt{x}','√','根号'],['x^{2}','²','上标'],['x_{1}','₁','下标'],
+  ['\\sum_{i=1}^{n}','∑','求和'],['\\int_{0}^{1}','∫','积分'],['\\pm','±','正负'],['\\alpha','α','阿尔法'],
+  ['\\beta','β','贝塔'],['\\theta','θ','西塔'],['\\infty','∞','无穷'],['\\cdot','·','乘点']
+];
+const fxTpls=[
+  ['求根公式','x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}'],
+  ['求导',"f'(x)=\\lim_{\\Delta x\\to0}\\frac{f(x+\\Delta x)-f(x)}{\\Delta x}"],
+  ['定积分','\\int_{a}^{b} f(x)\\,dx'],
+  ['向量','\\vec{a}=(a_1,a_2,a_3)'],
+  ['二次函数','f(x)=ax^2+bx+c\\quad(a\\neq0)'],
+  ['完全平方','(a+b)^2=a^2+2ab+b^2']
+];
+const fxBasics=[
+  ['分数','\\frac{a}{b}'],['根号','\\sqrt{b^2-4ac}'],['求根','x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}'],
+  ['上下标','x^2,\\ a_1'],['求和','\\sum_{i=1}^{n} i'],['积分','\\int_0^1 f(x)\\,dx']
+];
+/* KaTeX 渲染，CDN 挂了就降级成纯文本，避免白屏 */
+function katexHTML(tex){
+  if(window.katex){try{return katex.renderToString(tex,{throwOnError:false,displayMode:false});}catch(e){}}
+  return '<span style="font-family:serif">'+tex.replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g,'$1/$2').replace(/\\sqrt\{([^}]*)\}/g,'√($1)').replace(/[\\{}]/g,'')+'</span>';
+}
+function renderFx(){
+  document.getElementById('fxLive').innerHTML=katexHTML(fxTex);
+  document.getElementById('fxSrc').textContent=fxTex;
+}
+function initFx(){
+  document.getElementById('fxkeys').innerHTML=fxSymbols.map((s,i)=>'<div class="fxkey" onclick="insertSym('+i+')">'+s[1]+'</div>').join('');
+  document.getElementById('tplrow').innerHTML=fxTpls.map((t,i)=>'<span class="tpl" onclick="useTpl('+i+')">'+t[0]+'</span>').join('');
+  document.getElementById('fxList').innerHTML=fxBasics.map(b=>'<div class="fx-item"><span class="lbl">'+b[0]+'</span><span class="src">'+b[1]+'</span><span class="out katex-wrap">'+katexHTML(b[1])+'</span></div>').join('');
+  ['k-demo1','k-demo2'].forEach(id=>{const e=document.getElementById(id);if(e)e.innerHTML=katexHTML(e.textContent);});
+  renderFx();
+}
+function insertSym(i){fxTex+=fxSymbols[i][0];renderFx();}
+function useTpl(i){fxTex=fxTpls[i][1];renderFx();toast('已套用「'+fxTpls[i][0]+'」模板');}
+function clearFx(){fxTex='';renderFx();document.getElementById('fxLive').innerHTML='<span style="color:var(--ink2);font-size:12px">点符号或模板开始输入…</span>';}
+function voiceInput(){
+  const m=document.getElementById('mic'),t=document.getElementById('voiceTxt');
+  m.classList.add('rec');t.textContent='🎧 正在听…（演示：识别口述公式）';
+  setTimeout(()=>{m.classList.remove('rec');fxTex='x=\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}';renderFx();t.textContent='识别完成：「x 等于负 b 加减根号 b 平方减四 ac 除以 2a」→ 已转成 LaTeX，见上方预览';toast('口述已转 LaTeX');},1200);
+}
+function insertFormula(){const d=document.getElementById('k-demo1');if(d&&fxTex)d.innerHTML=katexHTML(fxTex);toast('已插入公式到当前知识点');setTimeout(()=>back(),400);}
+
+/* ===== 导出资料给电脑（套卷/知识点/练习册/学生）===== */
+const exportLibData=[
+  {id:'exam1',type:'套卷',name:'2027 行测套卷 1',detail:'46 页 · 已框 0 题',on:true},
+  {id:'exam2',type:'套卷',name:'2026 图形推理 700 题',detail:'练习册 · 38 页',on:true},
+  {id:'book1',type:'练习册',name:'初中数学·二次函数讲义',detail:'浙教版 · 12 页',on:true},
+  {id:'kn1',type:'知识点',name:'二次函数单调性',detail:'7 年级 数学 · 函数',on:true},
+  {id:'kn2',type:'知识点',name:'定义法判定',detail:'7 年级 数学 · 函数',on:false},
+  {id:'stu1',type:'学生',name:'张三',detail:'高二 · 数学 · 82分',on:false}
+];
+function openExportLib(){
+  document.getElementById('exportLibOv').classList.add('on');
+  document.getElementById('exportLibJson').style.display='none';
+  document.getElementById('exportLibDone').style.display='none';
+  renderExportLib();
+}
+function closeOv2(id){document.getElementById(id).classList.remove('on');}
+function renderExportLib(){
+  document.getElementById('exportLibList').innerHTML=exportLibData.map((x,i)=>
+    '<div class="librow"><div class="ck '+(x.on?'on':'')+'" onclick="toggleExportLib('+i+')">'+(x.on?'✓':'')+'</div>'+
+    '<div class="li"><div class="t">'+x.type+' · '+x.name+'</div><div class="d">'+x.detail+'</div></div>'+
+    '<span class="tag">'+x.type+'</span></div>').join('');
+}
+function toggleExportLib(i){exportLibData[i].on=!exportLibData[i].on;renderExportLib();}
+function genExportLib(){
+  const picked=exportLibData.filter(x=>x.on);
+  if(!picked.length){toast('至少勾选一项资料');return;}
+  const pack={app:'tutor-app',version:1,exportedAt:new Date().toISOString(),
+    sources:picked.map(x=>({id:x.id,type:x.type,name:x.name,detail:x.detail})),
+    notes:exportLibData.filter(x=>x.type==='知识点'&&x.on).map(x=>({term:x.name,grade:'7 年级',subject:'数学',textbook:'浙教版'})),
+    students:exportLibData.filter(x=>x.type==='学生'&&x.on).map(x=>({name:x.name,detail:x.detail}))};
+  const el=document.getElementById('exportLibJson');
+  el.style.display='block';el.textContent=JSON.stringify(pack,null,2);
+  document.getElementById('exportLibDone').style.display='flex';
+  toast('已生成导出 JSON（'+picked.length+' 项）');
+}
+function copyExportLib(){
+  const t=document.getElementById('exportLibJson').textContent;
+  if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('已复制 → 电脑端「手机资料」导入')).catch(()=>toast('请长按文本复制'));
+  else toast('请长按文本复制');
+}
+/* ===== 题库：筛选 + 题型/用途/难度/考频自己设 ===== */
+let bankFilter={subject:'',grade:'',knowledge:'',type:'',role:'',difficulty:'',freq:''};
+function selOpt(id,vals,curv,allLabel,onch){
+  return '<select id="'+id+'" onchange="'+onch+'"><option value="">'+allLabel+'</option>'+vals.map(v=>'<option '+(v===curv?'selected':'')+'>'+String(v)+'</option>').join('')+'</select>';
+}
+function renderBankFilters(){
+  const f=bankFilter;
+  document.getElementById('bankFilters').innerHTML=
+    selOpt('bf-subject',uniq(qBank.map(q=>q.subject)),f.subject,'全部学科',"bankFilter.subject=this.value;renderBank()")+
+    selOpt('bf-grade',uniq(qBank.map(q=>q.grade)),f.grade,'全部年级',"bankFilter.grade=this.value;renderBank()")+
+    selOpt('bf-knowledge',uniq(qBank.map(q=>q.knowledge)),f.knowledge,'全部知识点',"bankFilter.knowledge=this.value;renderBank()")+
+    selOpt('bf-type',Q_TYPES,f.type,'全部题型',"bankFilter.type=this.value;renderBank()")+
+    selOpt('bf-role',ROLES,f.role,'全部用途',"bankFilter.role=this.value;renderBank()")+
+    selOpt('bf-difficulty',LEVELS,f.difficulty,'全部难度',"bankFilter.difficulty=this.value;renderBank()")+
+    selOpt('bf-freq',uniq(qBank.map(q=>q.freq)),f.freq,'全部考频',"bankFilter.freq=this.value;renderBank()");
+}
+function filteredQ(){return qBank.filter(q=>Object.keys(bankFilter).every(k=>!bankFilter[k]||String(q[k])===bankFilter[k]));}
+function renderBank(){
+  renderBankFilters();
+  const list=filteredQ();
+  document.getElementById('bankCount').textContent='· '+list.length+' / '+qBank.length+' 道';
+  document.getElementById('bankList').innerHTML=list.map(q=>
+    '<div class="card"><div class="row"><div class="q" style="flex:1">'+q.stem+'</div><div class="ck '+(q.on?'on':'')+'" onclick="toggleQ(\''+q.id+'\')">'+(q.on?'✓':'')+'</div></div>'+
+    '<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:5px">'+
+      '<span class="qtag h" onclick="editQType(\''+q.id+'\')" title="题型：选择题/填空题/计算题…">题型 '+q.type+' ›</span>'+
+      '<span class="qtag" onclick="cycleQRole(\''+q.id+'\')" title="用途：决定智能组卷放例题块还是练习块">'+q.role+' ›</span>'+
+      '<span class="qtag">'+q.knowledge+'</span>'+
+      '<span class="qtag d" onclick="cycleQDiff(\''+q.id+'\')">难度 '+q.difficulty+'</span>'+
+      '<span class="qtag f" onclick="editQFreq(\''+q.id+'\')">考频 '+q.freq+'</span>'+
+      '<span class="sub">'+q.source+'</span></div></div>').join('')||
+    '<div class="card" style="text-align:center;color:var(--ink2);font-size:12px">没有符合条件的题，放宽筛选试试</div>';
+}
+function toggleQ(id){const q=qBank.find(x=>x.id===id);q.on=!q.on;renderBank();}
+function cycleQDiff(id){const q=qBank.find(x=>x.id===id);q.difficulty=LEVELS[(LEVELS.indexOf(q.difficulty)+1)%LEVELS.length];renderBank();toast('难度改为 '+q.difficulty);}
+function editQType(id){
+  const q=qBank.find(x=>x.id===id);if(!q)return;
+  const v=prompt('题型：选择题 / 填空题 / 计算题 / 证明题 / 解答题 / 应用题 / 判断题 / 作图题（也可直接自己填）',q.type);
+  if(v!==null&&v.trim()){q.type=v.trim();renderBank();toast('题型改为 '+q.type);}
+}
+function cycleQRole(id){
+  const q=qBank.find(x=>x.id===id);if(!q)return;
+  q.role=ROLES[(ROLES.indexOf(q.role)+1)%ROLES.length];renderBank();toast('用途改为 '+q.role+'（决定智能组卷放哪块）');
+}
+function editQFreq(id){
+  const q=qBank.find(x=>x.id===id);
+  const v=prompt('设这道题的考频（自己填，如 高频 / 中频 / 3次）',q.freq);
+  if(v!==null){q.freq=v.trim()||q.freq;renderBank();toast('考频设为 '+q.freq);}
+}
+
+/* ===== 知识点库：多维筛选（同维度 OR，跨维度 AND）+ 难度/考频基本信息 ===== */
+let curK='二次函数单调性';
+function kbValues(dim){
+  if(dim==='tag')return uniq(kBank.reduce((a,k)=>a.concat(k.tags||[]),[]));
+  return uniq(kBank.map(k=>k[dim]).filter(x=>x!==undefined&&x!==null&&x!==''));
+}
+function hitKb(k){
+  const kw=String(kbFilter.kw||'').trim().toLowerCase();
+  if(kw){
+    const hay=(k.term+' '+k.path+' '+(k.tags||[]).join(' ')).toLowerCase();
+    if(hay.indexOf(kw)<0)return false;
+  }
+  for(const d of ['subject','grade','type','difficulty','freq','tag']){
+    const arr=kbFilter[d]||[];
+    if(!arr.length)continue;
+    if(d==='tag'){if(!arr.some(v=>(k.tags||[]).indexOf(v)>=0))return false;}
+    else if(arr.indexOf(String(k[d]))<0)return false;
+  }
+  if((k.count||0)<(kbFilter.countMin||0))return false;
+  return true;
+}
+function toggleKbFilter(dim,val){
+  if(!kbFilter[dim])return;
+  if(val==='__all__')kbFilter[dim]=[];
+  else{const i=kbFilter[dim].indexOf(val);if(i>=0)kbFilter[dim].splice(i,1);else kbFilter[dim].push(val);}
+  renderKBank();
+}
+function clearKbFilters(){kbFilter={kw:'',subject:[],grade:[],type:[],difficulty:[],freq:[],tag:[],countMin:0};const s=document.getElementById('kbSearch');if(s)s.value='';renderKBank();toast('筛选已清空');}
+function saveKbView(){
+  const name=prompt('给这套筛选起个名字（如：张三·函数薄弱点）','');
+  if(!name||!name.trim())return;
+  kbViews.push({name:name.trim(),filter:clone(kbFilter)});renderKBank();toast('视图「'+name.trim()+'」已保存');
+}
+function applyKbView(name){
+  const v=kbViews.find(x=>x.name===name);if(!v)return;
+  assignObj(kbFilter,clone(v.filter));const s=document.getElementById('kbSearch');if(s)s.value=kbFilter.kw||'';renderKBank();toast('已套用视图「'+name+'」');
+}
+function renderKBank(){
+  const box=document.getElementById('kbFilters');if(!box)return;
+  box.innerHTML=Object.keys(KB_DIMS).map(function(d){
+    return filterGroup('kb',d,KB_DIMS[d],kbValues(d),kbFilter[d]);
+  }).join('')+filterGroup('kb','countMin','关联题数',[0,1,3,5],[kbFilter.countMin],{
+    noAll:true,
+    labelOf:function(n){return n===0?'不限':('≥'+n+' 道')},
+    selectedText:function(sel){return sel.length?('≥'+sel[0]+' 道'):'不限'}
+  });
+  const sel=document.getElementById('kbSelected');
+  const active=Object.keys(KB_DIMS).filter(d=>kbFilter[d].length).map(d=>KB_DIMS[d]+'：'+kbFilter[d].join('/'));
+  if(kbFilter.kw)active.unshift('搜索：'+kbFilter.kw);
+  sel.innerHTML=(active.length?'<div class="row" style="flex-wrap:wrap;gap:5px">'+active.map(x=>'<span class="qtag h">'+x+'</span>').join('')+'<span class="pmini" onclick="clearKbFilters()">清空</span></div>':'');
+  const vbox=document.getElementById('kbViews');
+  if(vbox)vbox.innerHTML=kbViews.map(v=>'<span class="qtag" onclick="applyKbView(\''+String(v.name).replace(/'/g,"\\'")+'\')">'+v.name+'</span>').join('');
+  const list=kBank.filter(hitKb);
+  const cnt=document.getElementById('kbCount');if(cnt)cnt.textContent='· '+list.length+' / '+kBank.length+' 个';
+  const lh=k=>'<div class="leaf" onclick="openKCard(\''+k.term+'\')"><span class="body">'+k.term+
+    ' <span class="qtag h" onclick="event.stopPropagation();editKType(\''+k.term+'\')">'+k.type+'</span>'+
+    ' <span class="qtag d" onclick="event.stopPropagation();cycleKDiff(\''+k.term+'\')">'+k.difficulty+'</span>'+
+    ' <span class="qtag f" onclick="event.stopPropagation();editKFreq(\''+k.term+'\')">考频 '+k.freq+'</span>'+
+    (k.tags||[]).map(t=>' <span class="qtag">'+t+'</span>').join('')+'</span>'+
+    '<span class="tag v">关联题 '+k.count+'</span></div>';
+  const groups={};list.forEach(k=>{const subj=(k.path||k.subject).split(' › ')[0]||k.subject;(groups[subj]=groups[subj]||[]).push(k);});
+  const tree=document.getElementById('kbTree');if(!tree)return;
+  tree.innerHTML=Object.keys(groups).map((subj,i)=>'<div class="folder" onclick="fold(\'kf'+i+'\')"><span class="ar">▾</span><span>'+subj+'</span><span class="cnt">'+groups[subj].length+' 个知识点</span></div><div id="kf'+i+'">'+groups[subj].map(lh).join('')+'</div>').join('')||
+    '<div class="card" style="text-align:center;color:var(--ink2);font-size:12px">没有符合条件的知识点，放宽筛选试试</div>';
+}
+function renderKCard(){
+  const k=kBank.find(x=>x.term===curK)||kBank[0];
+  document.getElementById('kTitle').textContent=k.term;
+  document.getElementById('kPath').textContent=k.path;
+  document.getElementById('kBasic').innerHTML=
+    '<div class="frow2"><span class="sub">学科 · <b style="color:var(--ink)">'+k.subject+'</b></span><span class="sub">年级 · <b style="color:var(--ink)">'+k.grade+'</b></span></div>'+
+    '<div class="row" style="margin-top:7px;gap:6px"><span class="qtag h" onclick="editKType(\''+k.term+'\')">常见题型 '+k.type+' ›</span>'+
+    '<span class="qtag d" onclick="cycleKDiff(\''+k.term+'\')">难度 '+k.difficulty+' ›</span>'+
+    '<span class="qtag f" onclick="editKFreq(\''+k.term+'\')">考频 '+k.freq+' ›</span><span class="sub">关联题 '+k.count+' 道</span></div>';
+}
+function openKCard(term){curK=term;renderKCard();go('knowledge');}
+function editKType(term){
+  const k=kBank.find(x=>x.term===term);if(!k)return;
+  const v=prompt('「'+term+'」常考题型（选择题/填空题/计算题/证明题…也可自己填）',k.type);
+  if(v!==null&&v.trim()){k.type=v.trim();renderKBank();renderKCard();toast('常见题型改为 '+k.type);}
+}
+function cycleKDiff(term){const k=kBank.find(x=>x.term===term);k.difficulty=LEVELS[(LEVELS.indexOf(k.difficulty)+1)%LEVELS.length];renderKBank();renderKCard();toast(term+' 难度改为 '+k.difficulty);}
+function editKFreq(term){const k=kBank.find(x=>x.term===term);const v=prompt('设「'+term+'」的考频（自己填）',k.freq);if(v!==null){k.freq=v.trim()||k.freq;renderKBank();renderKCard();toast('考频设为 '+k.freq);}}
+
+/* ===== 智能组卷：多选条件（同维 OR / 跨维 AND）+ 有序板块 + 组内由易到难 ===== */
+let smartStrategy='均衡';
+let smartFilter={subject:[],grade:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]};
+let smartOrder=[];
+const SF_DIMS={subject:'学科',grade:'年级',knowledge:'知识点',type:'题型',role:'用途',difficulty:'难度',freq:'考频'};
+function sfValues(dim){
+  if(dim==='type')return Q_TYPES;
+  if(dim==='role')return ROLES;
+  if(dim==='difficulty')return LEVELS;
+  if(dim==='freq')return uniq(qBank.map(q=>q.freq));
+  return uniq(qBank.map(q=>q[dim]));
+}
+function toggleSmartFilter(dim,val){
+  if(!smartFilter[dim])return;
+  if(val==='__all__')smartFilter[dim]=[];
+  else{const i=smartFilter[dim].indexOf(val);if(i>=0)smartFilter[dim].splice(i,1);else smartFilter[dim].push(val);}
+  renderSmartUI();
+}
+function hitSmart(q){
+  return Object.keys(SF_DIMS).every(d=>!smartFilter[d].length||smartFilter[d].indexOf(String(q[d]))>=0);
+}
+function renderStrat(){
+  document.getElementById('smartStrat').innerHTML=['均衡','难度梯度','考频优先'].map(s=>'<span class="chip '+(s===smartStrategy?'on':'')+'" onclick="setStrat(\''+s+'\')">'+s+'</span>').join('');
+}
+function setStrat(s){smartStrategy=s;renderStrat();}
+function renderSmartUI(){
+  document.getElementById('smartFilters').innerHTML=Object.keys(SF_DIMS).map(function(d){
+    return filterGroup('sf',d,SF_DIMS[d],sfValues(d),smartFilter[d]);
+  }).join('');
+  renderStrat();
+}
+function smartGenerate(){
+  const n=Math.max(1,Math.min(20,parseInt(document.getElementById('smartN').value,10)||6));
+  let pool=qBank.filter(hitSmart);
+  if(!pool.length){toast('没有符合全部条件的题，放宽条件再试');return;}
+  if(smartStrategy==='难度梯度')pool.sort((a,b)=>LEVELS.indexOf(a.difficulty)-LEVELS.indexOf(b.difficulty));
+  else if(smartStrategy==='考频优先')pool.sort((a,b)=>FREQ.indexOf(a.freq)-FREQ.indexOf(b.freq));
+  else pool.sort((a,b)=>LEVELS.indexOf(a.difficulty)-LEVELS.indexOf(b.difficulty)||FREQ.indexOf(a.freq)-FREQ.indexOf(b.freq));
+  const picked=pool.slice(0,n);
+  const ex=picked.filter(q=>q.role==='例题'),pr=picked.filter(q=>q.role!=='例题');
+  smartBlocks=[];smartHw=[];smartOrder=[];
+  const kset=uniq(picked.map(q=>q.knowledge));
+  const addBlock=(type,title,items,qids)=>{const b={id:++blockSeq,type,title,items,qids:qids||[],sort:'easy',conditions:clone(smartFilter)};smartBlocks.push(b);smartOrder.push(b.id);return b;};
+  if(kset.length)addBlock('知识点',kset.join(' · '),kset.map(k=>{const kk=kBank.find(x=>x.term===k)||{};return k+'（题型 '+(kk.type||'计算题')+' · 难度 '+(kk.difficulty||'基础')+' · 考频 '+(kk.freq||'中频')+'）';}),[]);
+  const qline=(q,prefix,i)=>prefix+' '+(i+1)+'　['+q.type+'] '+q.stem;
+  if(ex.length)addBlock('例题','',ex.map((q,i)=>qline(q,'例',i)),ex.map(q=>q.id));
+  if(pr.length)addBlock('练习','',pr.map((q,i)=>qline(q,'练',i)),pr.map(q=>q.id));
+  const hw=pr.slice(-2);
+  if(hw.length)smartHw.push({id:++blockSeq,type:'作业',title:'课后作业',items:hw.map((q,i)=>qline(q,'作业',i)),qids:hw.map(q=>q.id),sort:'easy',conditions:clone(smartFilter)});
+  document.getElementById('smartResult').style.display='block';
+  renderSmartBlocks();
+  const lack=n-picked.length;
+  showSmartLack(lack);
+  toast('按条件挑出 '+picked.length+' 道题，拼成 '+(smartBlocks.length+smartHw.length)+' 个板块'+(lack?' · 缺 '+lack+' 道，未硬凑':''));
+}
+function showSmartLack(lack){
+  const box=document.getElementById('smartLack');if(!box)return;
+  if(!lack){box.innerHTML='';return;}
+  box.innerHTML='<div class="card tint-a"><div class="title" style="font-size:12.5px">⚠ 题量缺口 '+lack+' 道</div>'+
+    '<div class="sub" style="margin:4px 0 7px">没有硬凑、也没编题。你可以放宽条件，或去题库补录。</div>'+
+    '<div class="row" style="flex-wrap:wrap;gap:6px"><span class="chip" onclick="smartFilter.difficulty=[];renderSmartUI();smartGenerate()">放宽难度</span>'+
+    '<span class="chip" onclick="smartFilter.knowledge=[];renderSmartUI();smartGenerate()">换知识点</span>'+
+    '<span class="chip" onclick="goPick(\'bank\')">去题库补录</span></div></div>';
+}
+function clearSmart(){smartBlocks=[];smartHw=[];smartOrder=[];document.getElementById('smartResult').style.display='none';const l=document.getElementById('smartLack');if(l)l.innerHTML='';renderSmartBlocks();toast('已清空智能组卷结果');}
+function moveSmart(id,d){
+  const arr=orderedSmartBlocks(),i=arr.findIndex(b=>b.id===id),j=i+d;
+  if(i<0||j<0||j>=arr.length)return;
+  const t=arr[i];arr[i]=arr[j];arr[j]=t;smartOrder=arr.map(b=>b.id);renderSmartBlocks();toast('板块顺序已调整');
+}
+function cycleSmartSort(id){
+  const b=smartBlocks.find(x=>x.id===id)||smartHw.find(x=>x.id===id);if(!b)return;
+  b.sort=b.sort==='easy'?'freq':b.sort==='freq'?'manual':'easy';
+  renderSmartBlocks();toast(b.type+'板块排序：'+(b.sort==='easy'?'由易到难':(b.sort==='freq'?'考频优先':'手动')));
+}
+function swapSmartItem(id,i){
+  const b=findEd(id);if(!b)return;
+  const list=sortedSmartItems(b),old=list[i];if(!old)return;
+  const qOld=qBank.find(q=>old.indexOf(q.stem)>=0);
+  if(!qOld){toast('这条不在题库里，先点「改」换成题库题');return;}
+  const used=b.items.join('|');
+  const cands=qBank.filter(q=>q.id!==qOld.id&&q.knowledge===qOld.knowledge&&q.difficulty===qOld.difficulty&&q.type===qOld.type&&used.indexOf(q.stem)<0);
+  const near=cands.length?cands:qBank.filter(q=>q.id!==qOld.id&&q.knowledge===qOld.knowledge&&q.difficulty===qOld.difficulty&&used.indexOf(q.stem)<0);
+  if(!near.length){toast('同知识点同难度暂无可换的题');return;}
+  const q=near[0],prefix=(old.match(/^(例|练|作业)\s*\d+\s*/)||[''])[0];
+  const idx=b.items.indexOf(old),target=idx>=0?idx:i;
+  b.items[target]=prefix+'['+q.type+'] '+q.stem;
+  if(b.qids&&b.qids[target])b.qids[target]=q.id;
+  renderSmartBlocks();toast('已换成：'+q.stem.slice(0,20));
+}
+function sortedSmartItems(b){
+  if(!b||b.sort==='manual')return b?b.items.slice():[];
+  const arr=b.items.slice();
+  if(b.sort==='freq')return arr.sort((x,y)=>{
+    const qx=qBank.find(q=>x.indexOf(q.stem)>=0),qy=qBank.find(q=>y.indexOf(q.stem)>=0);
+    return FREQ.indexOf((qy&&qy.freq)||'中频')-FREQ.indexOf((qx&&qx.freq)||'中频');
+  });
+  return arr.sort((x,y)=>{
+    const qx=qBank.find(q=>x.indexOf(q.stem)>=0),qy=qBank.find(q=>y.indexOf(q.stem)>=0);
+    return LEVELS.indexOf((qx&&qx.difficulty)||'基础')-LEVELS.indexOf((qy&&qy.difficulty)||'基础')||
+           FREQ.indexOf((qy&&qy.freq)||'中频')-FREQ.indexOf((qx&&qx.freq)||'中频');
+  });
+}
+
+/* ===== 拍照组卷：本地匹配题库 + 举一反三（不调用 AI） ===== */
+let photoPickName='',photoMatched=null,photoRelatedList=[];
+function openPhoto(){
+  document.getElementById('photoOv').classList.add('on');
+  document.getElementById('photoResult').style.display='none';
+  document.getElementById('photoFile').value='';
+  photoPickName='';photoMatched=null;photoRelatedList=[];
+}
+function photoPick(input){const f=input.files&&input.files[0];if(!f)return;photoPickName=f.name;toast('已拍下：'+f.name+' · 点「拍照识别」');}
+function photoRecognize(){
+  if(!photoPickName){toast('先拍一张，或点「用示例题演示」');return;}
+  photoMatched=qBank[photoPickName.length%qBank.length];showPhotoResult();
+}
+function photoDemo(){photoMatched=qBank[0];showPhotoResult();}
+function showPhotoResult(){
+  const q=photoMatched;if(!q)return;
+  document.getElementById('photoMatchCard').innerHTML=
+    '<div class="row"><div class="q" style="flex:1">'+q.stem+'</div><span class="tag v">'+q.type+'</span></div>'+
+    '<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:5px"><span class="qtag h">'+q.role+'</span><span class="qtag">'+q.knowledge+'</span>'+
+    '<span class="qtag d">难度 '+q.difficulty+'</span><span class="qtag f">考频 '+q.freq+'</span><span class="sub">'+q.source+'</span></div>'+
+    '<div class="sub" style="margin-top:6px;color:var(--purple)">✓ 匹配到题库第 '+(qBank.indexOf(q)+1)+' 题 · '+q.id+'</div>';
+  const same=qBank.filter(x=>x.id!==q.id&&x.knowledge===q.knowledge);
+  const near=qBank.filter(x=>x.id!==q.id&&x.knowledge!==q.knowledge&&x.subject===q.subject&&x.difficulty===q.difficulty);
+  photoRelatedList=same.concat(near).filter((x,i,a)=>a.findIndex(y=>y.id===x.id)===i).slice(0,3);
+  document.getElementById('photoRelatedCount').textContent=photoRelatedList.length+' 道';
+  document.getElementById('photoRelated').innerHTML=photoRelatedList.map(x=>
+    '<div class="card" style="margin-bottom:7px"><div class="row"><div class="q" style="flex:1">'+x.stem+'</div><span class="tag">'+x.type+'</span><span class="qtag">'+x.role+'</span></div>'+
+    '<div class="sub" style="margin-top:4px">'+x.knowledge+' · 难度 '+x.difficulty+' · 考频 '+x.freq+'</div></div>').join('')||'<div class="sub">题库里暂无同知识点题</div>';
+  document.getElementById('photoResult').style.display='block';
+}
+function photoToPaper(){
+  if(!photoMatched){toast('先识别一道题');return;}
+  smartBlocks=[{id:++blockSeq,type:'例题',title:'拍照识别 · '+photoMatched.knowledge,items:['例 1　['+photoMatched.type+'] '+photoMatched.stem]}];
+  if(photoRelatedList.length)smartBlocks.push({id:++blockSeq,type:'练习',title:'举一反三',items:photoRelatedList.map((q,i)=>'练 '+(i+1)+'　['+q.type+'] '+q.stem)});
+  smartHw=[];
+  document.getElementById('smartResult').style.display='block';
+  renderSmartBlocks();closeOv2('photoOv');go('paper');setPaperMode('smart');
+  toast('已把识别题 + 举一反三加入智能组卷');
+}
+
+/* ===== 备份与恢复：整份数据快照 → 文件/剪贴板；选文件或粘贴即可覆盖恢复 ===== */
+let pendingBackup=null;
+function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+const clone=o=>JSON.parse(JSON.stringify(o));
+function backupSnapshot(){
+  return {app:'tutor-backup',version:1,backedAt:new Date().toISOString(),data:{
+    students:clone(students),curStudent,meta:clone(meta),state:clone(state),impTags:clone(impTags),
+    selSrcTypes:clone(selSrcTypes),impStep,
+    stages:clone(stages),flowBlocksData:clone(flowBlocksData),flowHwData:clone(flowHwData),
+    freeBlocks:clone(freeBlocks),freeHw:clone(freeHw),blockSeq,paperMode,
+    smartBlocks:clone(smartBlocks),smartHw:clone(smartHw),smartStrategy,smartOrder:clone(smartOrder),smartFilter:clone(smartFilter),
+    qBank:clone(qBank),kBank:clone(kBank),bankFilter:clone(bankFilter),kbFilter:clone(kbFilter),kbViews:clone(kbViews),kbOpen:clone(kbOpen),sfOpen:clone(sfOpen),curK,
+    pvData:clone(pvData),exportLibData:clone(exportLibData),fxTex
+  }};
+}
+function backupText(){return JSON.stringify(backupSnapshot(),null,2);}
+function dataCounts(d){
+  const ks=(d.pvData&&d.pvData.knowledge)||[],qs=(d.pvData&&d.pvData.questions)||[];
+  return '学生 '+Object.keys(d.students||{}).length+' 位 · 备课阶段 '+((d.stages||[]).length)+' 个 · 组卷板块 '+((d.flowBlocksData||[]).length+(d.freeBlocks||[]).length+(d.freeHw||[]).length)+' 个 · 资料 '+((d.exportLibData||[]).filter(x=>x.on).length)+' 项 · 待入库 '+(ks.length+qs.length)+' 条';
+}
+function openBackup(){
+  document.getElementById('backupOv').classList.add('on');
+  const last=lsGet('tutorBackupAt');
+  document.getElementById('bkSummary').textContent=dataCounts(backupSnapshot().data)+(last?' · 上次备份 '+new Date(last).toLocaleString('zh-CN'):' · 尚未备份过');
+  document.getElementById('bkJson').style.display='none';
+  document.getElementById('bkParsed').style.display='none';
+  document.getElementById('bkText').value='';document.getElementById('bkFile').value='';
+  pendingBackup=null;
+}
+function downloadBackup(){
+  const text=backupText(),name='家教APP备份-'+new Date().toISOString().slice(0,16).replace(/[-:T]/g,'')+'.json';
+  const blob=new Blob([text],{type:'application/json;charset=utf-8'}),url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove();},1200);
+  lsSet('tutorBackupAt',new Date().toISOString());
+  document.getElementById('bkJson').textContent=text;document.getElementById('bkJson').style.display='block';
+  toast('已下载 '+name+' · 存网盘/微信收藏即可');
+}
+function copyBackup(){
+  const text=backupText();lsSet('tutorBackupAt',new Date().toISOString());
+  document.getElementById('bkJson').textContent=text;document.getElementById('bkJson').style.display='block';
+  if(navigator.clipboard)navigator.clipboard.writeText(text).then(()=>toast('已复制备份 JSON → 粘到备忘录/网盘')).catch(()=>toast('请长按下方文本复制'));
+  else toast('请长按下方文本复制');
+}
+function pickBackupFile(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=()=>{document.getElementById('bkText').value=rd.result||'';parseBackup();};rd.readAsText(f);
+}
+function parseBackup(){
+  const raw=(document.getElementById('bkText').value||'').trim();
+  if(!raw){toast('请先选备份文件或粘贴 JSON');return;}
+  let obj;try{obj=JSON.parse(raw);}catch(e){toast('JSON 格式不对，检查是否复制完整');return;}
+  if(!obj||obj.app!=='tutor-backup'||!obj.data){toast('这不是家教APP备份（需要 app=tutor-backup）');return;}
+  pendingBackup=obj;
+  document.getElementById('bkParsedInfo').textContent='备份时间：'+(obj.backedAt?new Date(obj.backedAt).toLocaleString('zh-CN'):'未知')+' · '+dataCounts(obj.data);
+  document.getElementById('bkParsed').style.display='block';
+  toast('备份已解析，确认后覆盖恢复');
+}
+function assignObj(t,s){Object.keys(t).forEach(k=>delete t[k]);if(s&&typeof s==='object')Object.assign(t,s);}
+function assignArr(t,s){t.splice(0,t.length);if(Array.isArray(s))s.forEach(x=>t.push(x));}
+function doRestore(){
+  if(!pendingBackup){toast('请先解析备份');return;}
+  if(!confirm('确认用这份备份覆盖当前所有数据？未备份的改动会丢失。'))return;
+  const d=pendingBackup.data;
+  if(d.students&&Object.keys(d.students).length)assignObj(students,d.students);
+  curStudent=(d.curStudent&&students[d.curStudent])?d.curStudent:Object.keys(students)[0];
+  assignObj(meta,d.meta);assignObj(state,d.state);assignObj(impTags,d.impTags);assignArr(selSrcTypes,d.selSrcTypes);
+  impStep=d.impStep||1;
+  assignArr(stages,d.stages);assignArr(flowBlocksData,d.flowBlocksData);assignArr(flowHwData,d.flowHwData);
+  assignArr(freeBlocks,d.freeBlocks);assignArr(freeHw,d.freeHw);
+  blockSeq=d.blockSeq||10;paperMode=d.paperMode||'flow';
+  assignArr(smartBlocks,d.smartBlocks);assignArr(smartHw,d.smartHw);smartStrategy=d.smartStrategy||'均衡';
+  if(d.qBank&&d.qBank.length)assignArr(qBank,d.qBank);
+  if(d.kBank&&d.kBank.length)assignArr(kBank,d.kBank);
+  normalizeBanks();
+  assignObj(bankFilter,d.bankFilter);assignObj(kbFilter,d.kbFilter);assignArr(kbViews,d.kbViews);
+  assignObj(kbOpen,d.kbOpen||{});assignObj(sfOpen,d.sfOpen||{});
+  assignObj(smartFilter,d.smartFilter);assignArr(smartOrder,d.smartOrder);
+  curK=d.curK||(kBank[0]&&kBank[0].term)||'';
+  assignObj(pvData,d.pvData&&d.pvData.knowledge?d.pvData:{knowledge:[],questions:[]});
+  assignArr(exportLibData,d.exportLibData);
+  if(typeof d.fxTex==='string')fxTex=d.fxTex;
+  const setV=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v||'';};
+  setV('needContent',state.content);setV('jsonText',state.jsonText);setV('flowExtra',state.flowExtra);
+  const ip=document.getElementById('impPrompt');if(ip)ip.textContent=state.currentImpPrompt||'点上面「生成」，话术会显示在这里，再点下方复制。';
+  go('home');renderStudent();renderNeed();renderStages();setImp(impStep);
+  renderFlowBlocks();renderFreeBlocks();renderBank();renderKBank();renderKCard();
+  renderSmartUI();renderSmartBlocks();renderPv();renderExportLib();renderFx();
+  lsSet('tutorBackupAt',new Date().toISOString());
+  closeOv2('backupOv');toast('已恢复备份 · '+dataCounts(d));
+}
+
+normalizeBanks();renderStudent();renderNeed();renderStages();setImp(1);setPath('local');renderFlowBlocks();renderFreeBlocks();renderBank();renderKBank();renderKCard();renderSmartUI();renderPv();initFx();
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
+</script>
+</body>
+</html>
