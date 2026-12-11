@@ -190,7 +190,6 @@
     .wrap{gap:0;width:100vw}
     .cap{display:none}
     .phone{width:100vw;height:100vh;height:100dvh;border:none;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-    /* 真机上隐藏桌面预览用的假刘海与假状态栏，避免与系统状态栏重叠 */
     .notch,.status{display:none}
   }
 </style>
@@ -325,10 +324,10 @@
       <div class="page" id="bank">
         <div class="top"><span class="back" onclick="backToPick()"></span><h2>题库</h2><span class="act" onclick="openPhoto()">📷 拍照组卷</span></div>
         <div class="pickback" id="bankBack" onclick="backToPick()">← 返回 <b id="bankBackTxt">备课工作台</b> · 勾好的素材会保留</div>
-        <div class="sec"><div class="card" style="padding:10px 14px"><div class="sub" onclick="toast('搜题干 / 知识点')" style="cursor:pointer">🔍 搜题干、知识点、出处…</div></div></div>
         <div class="card" style="padding:11px 13px">
-          <div class="sub" style="margin-bottom:7px">筛选 · 学科 / 年级 / 知识点 / 题型（选择题等）/ 用途 / 难度 / 考频</div>
-          <div class="frow2" id="bankFilters"></div>
+          <input class="f" id="bankSearch" placeholder="🔍 搜题干 / 知识点 / 出处…" oninput="bankFilter.kw=this.value;renderBank()" style="margin-bottom:8px">
+          <div id="bankFilters"></div>
+          <div id="bankSelected" style="margin-top:7px"></div>
         </div>
         <div class="lh"><span class="title">题目列表 <span class="sub" id="bankCount"></span></span><span class="sub">点标签可改题型/用途/难度/考频</span></div>
         <div id="bankList"></div>
@@ -541,7 +540,7 @@
           <div class="title" style="margin-bottom:6px;font-size:13px">其他补充（个人情况，自动进话术）</div>
           <textarea class="f" id="eExtra" rows="3" placeholder="如：计算慢、易粗心、上次月考导数失分多"></textarea>
         </div>
-        <div class="btns"><button class="btn gho" onclick="back()">取消</button><button class="btn pri" onclick="saveStudent()">保存 · 话术自动带入</button></div>
+        <div class="btns"><button class="btn gho" id="delStuBtn" style="color:#B06C7E;border-color:#F0D5DD" onclick="delStudent()">删除该学生</button><button class="btn gho" onclick="back()">取消</button><button class="btn pri" onclick="saveStudent()">保存 · 话术自动带入</button></div>
       </div>
 
       <!-- ============ 我的 ============ -->
@@ -552,6 +551,8 @@
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="toast('电脑端：导入两份 PDF → 框选题目和答案 → 导出 JSON')" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💻 电脑录入说明</div><div class="sub" style="margin-top:3px">双 PDF 框选 · 自动裁题 · 答案按顺序对应</div></div><span class="sub">›</span></div></div>
+        <div class="card" onclick="clearToBlank()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">🧹 清空示例数据 · 从空白开始</div><div class="sub" style="margin-top:3px">删掉张三李四王五和示例题，用我自己的数据</div></div><span class="sub">›</span></div></div>
+        <div class="card" onclick="restoreFactory()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">↩️ 恢复示例数据</div><div class="sub" style="margin-top:3px">想重新看示例 / 对照格式时再点</div></div><span class="sub">›</span></div></div>
         <div class="lh"><span class="title">工具</span></div>
         <div class="card" onclick="openPhoto()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📷 拍照组卷</div><div class="sub" style="margin-top:3px">拍题找原题，顺带链接举一反三</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="go('formula')" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">∑ 公式编辑</div><div class="sub" style="margin-top:3px">LaTeX 存 · KaTeX 显示 · 语音口述</div></div><span class="sub">›</span></div></div>
@@ -629,14 +630,23 @@
 let hist=['home'];
 const tabMap={home:'home',kb:'kb',bank:'bank',imp:'imp',me:'me'};
 
-/* 学生档案 */
-const students={
-  '张三':{name:'张三',grade:'高二数学',state:'有基础，单调性易混',score:'82 / 100',subTags:['数学','函数'],tbTags:['人教A版','必修一'],extra:'计算慢、易粗心'},
-  '李四':{name:'李四',grade:'高一数学',state:'零基础，公式记不住',score:'68 / 100',subTags:['数学'],tbTags:['浙教版','必修一'],extra:'计算慢，需要分步讲'},
-  '王五':{name:'王五',grade:'高二英语',state:'语法弱，阅读还行',score:'91 / 100',subTags:['英语','语法'],tbTags:['外研版','选修二'],extra:'冲刺提分'}
-};
-let curStudent='张三';
-const cur=()=>students[curStudent];
+/* 学生档案：用稳定 id 做键，名字只是字段。改名不会串数据，可增删。 */
+let students=[
+  {id:'s1',name:'张三',grade:'高二数学',state:'有基础，单调性易混',score:'82 / 100',subTags:['数学','函数'],tbTags:['人教A版','必修一'],extra:'计算慢、易粗心'},
+  {id:'s2',name:'李四',grade:'高一数学',state:'零基础，公式记不住',score:'68 / 100',subTags:['数学'],tbTags:['浙教版','必修一'],extra:'计算慢，需要分步讲'},
+  {id:'s3',name:'王五',grade:'高二英语',state:'语法弱，阅读还行',score:'91 / 100',subTags:['英语','语法'],tbTags:['外研版','选修二'],extra:'冲刺提分'}
+];
+let curStudent='s1',stuSeq=4;
+const cur=()=>students.find(s=>s.id===curStudent)||students[0];
+/* 兼容旧备份：旧版 students 是对象（名字做键）→ 转成数组 + 稳定 id */
+function normalizeStudents(){
+  if(Array.isArray(students)&&students.length){students=students.map(s=>{const o=Object.assign({},s);if(!o.id)o.id='s'+(stuSeq++);if(!o.subTags)o.subTags=[];if(!o.tbTags)o.tbTags=[];return o;});return;}
+  if(students&&typeof students==='object'&&!Array.isArray(students)){
+    students=Object.keys(students).map((k,i)=>{const v=Object.assign({},students[k]);v.id=v.id||('s'+(i+1));v.name=v.name||k;if(!v.subTags)v.subTags=[];if(!v.tbTags)v.tbTags=[];return v;});
+    stuSeq=students.length+1;
+  }
+  if(!students||!students.length)students=[{id:'s1',name:'新学生',grade:'',state:'',score:'',subTags:[],tbTags:[],extra:''}];
+}
 
 /* 题库 / 知识点库：题型 + 用途 + 难度 + 考频（考频自己设；智能组卷靠这些筛）
    type = 题型：选择题 / 填空题 / 计算题…；role = 用途：例题 / 练习（决定组卷放哪块） */
@@ -666,6 +676,7 @@ let kbFilter={kw:'',subject:[],grade:[],type:[],difficulty:[],freq:[],tag:[],cou
 let kbViews=[];
 const KB_DIMS={subject:'学科',grade:'年级',type:'题型',difficulty:'难度',freq:'考频',tag:'标签'};
 const uniq=(arr)=>Array.from(new Set(arr));
+const esc=(v)=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 /* 筛选条件收纳：点“多选”标题展开/收起，选项用事件委托，手机上点整行都能响应 */
 let kbOpen={},sfOpen={};
 function escA(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;')}
@@ -693,18 +704,29 @@ function toggleFilterGroup(scope,dim){
   else{sfOpen[dim]=!sfOpen[dim];renderSmartUI();}
 }
 document.addEventListener('click',function(e){
+  const bh=e.target.closest&&e.target.closest('[data-bank-head]');
+  if(bh){bankOpen[bh.getAttribute('data-dim')]=!bankOpen[bh.getAttribute('data-dim')];renderBank();return;}
+  const bc=e.target.closest&&e.target.closest('[data-bank-chip]');
+  if(bc){toggleBankFilter(bc.getAttribute('data-dim'),bc.getAttribute('data-val'));return;}
   const head=e.target.closest&&e.target.closest('[data-filter-head]');
   if(head){toggleFilterGroup(head.getAttribute('data-scope'),head.getAttribute('data-dim'));return;}
   const c=e.target.closest&&e.target.closest('[data-filter-chip]');
   if(!c)return;
   const sc=c.getAttribute('data-scope'),dim=c.getAttribute('data-dim'),val=c.getAttribute('data-val');
   if(sc==='kb'){
-    if(dim==='countMin'){kbFilter.countMin=parseInt(val,10)||0;renderKBank();return;}
+    if(dim==='countMin'){kbFilter.countMin=parseInt(val,10)||0;renderKBank();persist();return;}
     toggleKbFilter(dim,val);
   }else{
     toggleSmartFilter(dim,val);
   }
 });
+/* 兜底自动保存：任何点击 / 输入之后都存一次（persist 自带防抖，不会频繁写） */
+document.addEventListener('click',function(){setTimeout(persist,0);},true);
+document.addEventListener('input',function(e){
+  const id=e.target&&e.target.id||'';
+  if(/needContent|jsonText|flowExtra|eName|eGrade|eScore|eState|eExtra|eSubIn|eTbIn|bankSearch|kbSearch/.test(id))persist();
+},true);
+window.addEventListener('beforeunload',persistNow);
 function guessQType(s){
   s=String(s||'');
   if(/证明|求证/.test(s))return '证明题';
@@ -715,8 +737,26 @@ function guessQType(s){
   if(/作图|画出/.test(s))return '作图题';
   return '计算题';
 }
+/* 筛选器字段兜底：任何来源（内置/旧备份/清空）都保证结构完整 */
+function guardFilters(){
+  Object.keys(BF_DIMS).forEach(function(d){
+    const v=bankFilter[d];
+    if(typeof v==='string')bankFilter[d]=v?[v]:[];
+    else if(!Array.isArray(v))bankFilter[d]=[];
+  });
+  if(bankFilter.kw===undefined)bankFilter.kw='';
+  const _kbf={kw:'',subject:[],grade:[],type:[],difficulty:[],freq:[],tag:[],countMin:0};
+  Object.keys(_kbf).forEach(function(d){
+    const v=kbFilter[d];
+    if(d==='kw'){if(typeof v!=='string')kbFilter.kw='';}
+    else if(d==='countMin'){if(typeof v!=='number')kbFilter.countMin=0;}
+    else if(!Array.isArray(v))kbFilter[d]=[];
+  });
+  Object.keys(SF_DIMS).forEach(function(d){if(!Array.isArray(smartFilter[d]))smartFilter[d]=[];});
+}
 /* 兼容旧备份：旧版 type 存的是例题/练习，迁到 role，type 重新推断 */
 function normalizeBanks(){
+  guardFilters();
   qBank.forEach(q=>{
     if(ROLES.indexOf(q.type)>=0){if(!q.role)q.role=q.type;q.type=guessQType(q.stem);}
     if(!q.role)q.role='练习';
@@ -788,42 +828,60 @@ function remember(){toast('已记住上次作业 5 题，下次可直接勾选')
 
 /* 学生 */
 function cycleStudent(){
-  const ks=Object.keys(students);curStudent=ks[(ks.indexOf(curStudent)+1)%ks.length];
-  renderStudent();toast('已切换学生：'+curStudent);
+  if(!students.length)return;
+  const i=students.findIndex(s=>s.id===curStudent);
+  curStudent=students[(i+1+students.length)%students.length].id;
+  renderStudent();persist();toast('已切换学生：'+cur().name);
 }
 function renderStudent(){
-  const s=cur();const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
+  const s=cur();if(!s)return;const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
   set('hName',s.name);set('hGrade',s.grade);set('hState',s.state);set('hScore',s.score);set('hExtra',s.extra||'无');
-  set('fName',s.name);set('fGrade',s.grade);set('fName2',s.name);
-  document.getElementById('hTags').innerHTML=s.subTags.map(t=>'<span class="tag">'+t+'</span>').join('')+s.tbTags.map(t=>'<span class="tag v">'+t+'</span>').join('');
+  set('fName',s.name);set('fGrade',s.grade);
+  const ht=document.getElementById('hTags');if(ht)ht.innerHTML=s.subTags.concat(s.tbTags||[]).map(t=>'<span class="tag">'+t+'</span>').join('');
   renderStudentEdit();
 }
-function tagHtml(arr,type){return arr.map((t,i)=>'<span class="chip on d" style="cursor:default">'+t+'<span class="x" onclick="delTag(\''+type+'\','+i+')">×</span></span>').join('');}
+function tagHtml(arr,type){return arr.map((t,i)=>'<span class="chip on d" style="cursor:default">'+esc(t)+'<span class="x" onclick="delTag(\''+type+'\','+i+')">×</span></span>').join('');}
 function renderStudentEdit(){
   if(!document.getElementById('eName'))return;
-  document.getElementById('stdPills').innerHTML=Object.keys(students).map(k=>'<span class="chip'+(k===curStudent?' on':'')+'" onclick="pickStudent(\''+k+'\')">'+k+'</span>').join('');
-  const s=cur();
+  document.getElementById('stdPills').innerHTML=students.map(s=>'<span class="chip'+(s.id===curStudent?' on':'')+'" onclick="pickStudent(\''+s.id+'\')">'+esc(s.name)+'</span>').join('')+'<span class="chip" style="background:var(--sage-s);border-color:transparent" onclick="addStudent()">＋ 新增学生</span>';
+  const s=cur();if(!s)return;
   document.getElementById('eName').value=s.name;document.getElementById('eGrade').value=s.grade;
   document.getElementById('eScore').value=s.score;document.getElementById('eState').value=s.state;document.getElementById('eExtra').value=s.extra||'';
   document.getElementById('eSubTags').innerHTML=tagHtml(s.subTags,'sub');
   document.getElementById('eTbTags').innerHTML=tagHtml(s.tbTags,'tb');
+  const del=document.getElementById('delStuBtn');if(del)del.style.display=students.length>1?'':'none';
 }
-function pickStudent(k){saveStudent(true);curStudent=k;renderStudent();renderStudentEdit();toast('切换到 '+k);}
+function pickStudent(id){saveStudent(true);curStudent=id;renderStudent();persist();toast('切换到 '+(cur()||{}).name);}
 function saveStudent(silent){
-  const s=cur();
+  const s=cur();if(!s)return;
   s.name=document.getElementById('eName').value.trim()||s.name;
   s.grade=document.getElementById('eGrade').value.trim()||s.grade;
   s.score=document.getElementById('eScore').value.trim();
   s.state=document.getElementById('eState').value.trim();
   s.extra=document.getElementById('eExtra').value.trim();
-  renderStudent();
+  renderStudent();persist();
   if(!silent){toast('已保存 · 生成话术时自动带入');back();}
+}
+function addStudent(){
+  const name=prompt('新学生姓名','');if(!name||!name.trim())return;
+  const id='s'+(stuSeqNext());
+  students.push({id,name:name.trim(),grade:'',state:'',score:'',subTags:[],tbTags:[],extra:''});
+  curStudent=id;renderStudent();persist();toast('已新增学生：'+name.trim());
+}
+function stuSeqNext(){stuSeq=(stuSeq||students.length+1)+1;return stuSeq-1;}
+function delStudent(){
+  if(students.length<=1){toast('至少保留一位学生');return;}
+  const s=cur();if(!confirm('确认删除学生「'+s.name+'」？此操作不可撤销。'))return;
+  students=students.filter(x=>x.id!==curStudent);
+  curStudent=students[0].id;
+  if(state.needStudent===s.id)state.needStudent='';
+  renderStudent();renderNeed();persist();toast('已删除学生：'+s.name);
 }
 function addTag(type){
   const key=type==='sub'?'eSubIn':'eTbIn';const v=document.getElementById(key).value.trim();if(!v)return;
-  cur()[type==='sub'?'subTags':'tbTags'].push(v);document.getElementById(key).value='';renderStudentEdit();toast('已添加（记得保存）');
+  cur()[type==='sub'?'subTags':'tbTags'].push(v);document.getElementById(key).value='';renderStudentEdit();persist();toast('已添加');
 }
-function delTag(type,i){cur()[type==='sub'?'subTags':'tbTags'].splice(i,1);renderStudentEdit();toast('已删除（记得保存）');}
+function delTag(type,i){cur()[type==='sub'?'subTags':'tbTags'].splice(i,1);renderStudentEdit();persist();toast('已删除');}
 
 /* 流程双路径 */
 function setPath(p){
@@ -1064,14 +1122,14 @@ function renderNeed(){
   const st=document.getElementById('srcTypePills');
   if(st)st.innerHTML=srcTypes.map(t=>'<span class="chip'+(selSrcTypes.includes(t)?' on':'')+'" onclick="toggleSrcType(\''+t+'\')">'+t+'</span>').join('');
   const sp=document.getElementById('needStudentPills');
-  if(sp)sp.innerHTML=Object.keys(students).map(k=>'<span class="chip'+(state.needStudent===k?' on':'')+'" onclick="setNeedStudent(\''+k+'\')">'+(state.needStudent===k?'✓ ':'')+k+'</span>').join('');
+  if(sp)sp.innerHTML=students.map(s=>'<span class="chip'+(state.needStudent===s.id?' on':'')+'" onclick="setNeedStudent(\''+s.id+'\')">'+(state.needStudent===s.id?'✓ ':'')+esc(s.name)+'</span>').join('');
   const tp=document.getElementById('typePills');
   if(tp)tp.innerHTML=['知识点','例题','练习','作业题'].map(t=>'<span class="chip'+(impTags.types.includes(t)?' on':'')+'" onclick="toggleType(\''+t+'\')">'+t+'</span>').join('');
   const src=document.getElementById('srcPills');
   if(src)src.innerHTML=['教材','练习册','讲义','作业'].map(t=>'<span class="chip'+(impTags.src===t?' on':'')+'" onclick="setSrc(\''+t+'\')">'+t+'</span>').join('');
 }
 function needText(){
-  const s=state.needStudent?students[state.needStudent]:null;
+  const s=state.needStudent?students.find(x=>x.id===state.needStudent):null;
   let t='【我的需求 · 请严格贴合】\n';
   t+='- 资料类型：'+selSrcTypes.join(' / ')+'\n';
   t+='- 年级：'+meta.grade+' / 科目：'+meta.subject+' / 教材版本：'+meta.book+'\n';
@@ -1173,9 +1231,15 @@ const exportLibData=[
   {id:'exam2',type:'套卷',name:'2026 图形推理 700 题',detail:'练习册 · 38 页',on:true},
   {id:'book1',type:'练习册',name:'初中数学·二次函数讲义',detail:'浙教版 · 12 页',on:true},
   {id:'kn1',type:'知识点',name:'二次函数单调性',detail:'7 年级 数学 · 函数',on:true},
-  {id:'kn2',type:'知识点',name:'定义法判定',detail:'7 年级 数学 · 函数',on:false},
-  {id:'stu1',type:'学生',name:'张三',detail:'高二 · 数学 · 82分',on:false}
+  {id:'kn2',type:'知识点',name:'定义法判定',detail:'7 年级 数学 · 函数',on:false}
 ];
+/* 导出资料里的学生条目始终跟当前学生档案同步（改名/增删都跟随） */
+function syncExportStudents(){
+  const old=exportLibData.filter(x=>x.type==='学生');
+  const onMap={};old.forEach(x=>onMap[x.id]=x.on);
+  old.forEach(x=>{const i=exportLibData.indexOf(x);if(i>=0)exportLibData.splice(i,1);});
+  students.forEach(s=>exportLibData.push({id:'stu_'+s.id,type:'学生',name:s.name,detail:(s.grade||'')+' · '+(s.score||''),on:onMap['stu_'+s.id]||false}));
+}
 function openExportLib(){
   document.getElementById('exportLibOv').classList.add('on');
   document.getElementById('exportLibJson').style.display='none';
@@ -1207,23 +1271,54 @@ function copyExportLib(){
   if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('已复制 → 电脑端「手机资料」导入')).catch(()=>toast('请长按文本复制'));
   else toast('请长按文本复制');
 }
-/* ===== 题库：筛选 + 题型/用途/难度/考频自己设 ===== */
-let bankFilter={subject:'',grade:'',knowledge:'',type:'',role:'',difficulty:'',freq:''};
+/* ===== 题库：筛选 + 题型/用途/难度/考频自己设（与知识点库同为收纳多选，同维OR跨维AND）===== */
+let bankFilter={kw:'',subject:[],grade:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]};
+let bankOpen={};
+const BF_DIMS={subject:'学科',grade:'年级',knowledge:'知识点',type:'题型',role:'用途',difficulty:'难度',freq:'考频'};
 function selOpt(id,vals,curv,allLabel,onch){
   return '<select id="'+id+'" onchange="'+onch+'"><option value="">'+allLabel+'</option>'+vals.map(v=>'<option '+(v===curv?'selected':'')+'>'+String(v)+'</option>').join('')+'</select>';
 }
-function renderBankFilters(){
-  const f=bankFilter;
-  document.getElementById('bankFilters').innerHTML=
-    selOpt('bf-subject',uniq(qBank.map(q=>q.subject)),f.subject,'全部学科',"bankFilter.subject=this.value;renderBank()")+
-    selOpt('bf-grade',uniq(qBank.map(q=>q.grade)),f.grade,'全部年级',"bankFilter.grade=this.value;renderBank()")+
-    selOpt('bf-knowledge',uniq(qBank.map(q=>q.knowledge)),f.knowledge,'全部知识点',"bankFilter.knowledge=this.value;renderBank()")+
-    selOpt('bf-type',Q_TYPES,f.type,'全部题型',"bankFilter.type=this.value;renderBank()")+
-    selOpt('bf-role',ROLES,f.role,'全部用途',"bankFilter.role=this.value;renderBank()")+
-    selOpt('bf-difficulty',LEVELS,f.difficulty,'全部难度',"bankFilter.difficulty=this.value;renderBank()")+
-    selOpt('bf-freq',uniq(qBank.map(q=>q.freq)),f.freq,'全部考频',"bankFilter.freq=this.value;renderBank()");
+function bankValues(dim){
+  if(dim==='type')return Q_TYPES;
+  if(dim==='role')return ROLES;
+  if(dim==='difficulty')return LEVELS;
+  return uniq(qBank.map(q=>q[dim]).filter(x=>x!==undefined&&x!==null&&x!==''));
 }
-function filteredQ(){return qBank.filter(q=>Object.keys(bankFilter).every(k=>!bankFilter[k]||String(q[k])===bankFilter[k]));}
+function renderBankFilters(){
+  const box=document.getElementById('bankFilters');if(!box)return;
+  box.innerHTML=Object.keys(BF_DIMS).map(d=>{
+    const open=!!bankOpen[d],sel=(bankFilter[d]||[]).map(String);
+    const vals=bankValues(d);
+    const all='<span class="chip '+(sel.length?'':'on')+'" data-bank-chip data-dim="'+d+'" data-val="__all__">全部</span>';
+    const chips=vals.map(v=>'<span class="chip '+(sel.indexOf(String(v))>=0?'on':'')+'" data-bank-chip data-dim="'+d+'" data-val="'+escA(v)+'">'+escA(v)+'</span>').join('');
+    return '<div class="fgroup"><div class="fhead'+(open?' open':'')+'" data-bank-head data-dim="'+d+'">'+
+      '<span>'+BF_DIMS[d]+' <span class="pmini">多选</span></span>'+
+      '<span class="fsum">'+(sel.length?'已选 '+sel.length+' 项':'多选')+' '+(open?'▴':'▾')+'</span></div>'+
+      '<div class="fbody" style="display:'+(open?'block':'none')+'"><div class="toppills" style="margin:0">'+all+chips+'</div></div></div>';
+  }).join('');
+  const selBox=document.getElementById('bankSelected');
+  const active=Object.keys(BF_DIMS).filter(d=>bankFilter[d]&&bankFilter[d].length).map(d=>BF_DIMS[d]+'：'+bankFilter[d].join('/'));
+  if(bankFilter.kw)active.unshift('搜索：'+bankFilter.kw);
+  selBox.innerHTML=(active.length?'<div class="row" style="flex-wrap:wrap;gap:5px">'+active.map(x=>'<span class="qtag h">'+x+'</span>').join('')+'<span class="pmini" onclick="clearBankFilters()">清空</span></div>':'');
+}
+function toggleBankFilter(dim,val){
+  if(!bankFilter[dim])return;
+  if(val==='__all__')bankFilter[dim]=[];
+  else{const s=bankFilter[dim],i=s.indexOf(val);if(i>=0)s.splice(i,1);else s.push(val);}
+  renderBank();persist();
+}
+function clearBankFilters(){
+  bankFilter={kw:'',subject:[],grade:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]};
+  const el=document.getElementById('bankSearch');if(el)el.value='';
+  renderBank();persist();toast('筛选已清空');
+}
+function filteredQ(){
+  const kw=String(bankFilter.kw||'').trim().toLowerCase();
+  return qBank.filter(q=>{
+    if(kw){const hay=(q.stem+' '+q.knowledge+' '+(q.source||'')).toLowerCase();if(hay.indexOf(kw)<0)return false;}
+    return Object.keys(BF_DIMS).every(d=>!bankFilter[d]||!bankFilter[d].length||bankFilter[d].indexOf(String(q[d]))>=0);
+  });
+}
 function renderBank(){
   renderBankFilters();
   const list=filteredQ();
@@ -1323,6 +1418,8 @@ function renderKBank(){
 }
 function renderKCard(){
   const k=kBank.find(x=>x.term===curK)||kBank[0];
+  const titleEl=document.getElementById('kTitle');
+  if(!k){if(titleEl)titleEl.textContent='暂无知识点';return;}
   document.getElementById('kTitle').textContent=k.term;
   document.getElementById('kPath').textContent=k.path;
   document.getElementById('kBasic').innerHTML=
@@ -1489,21 +1586,37 @@ let pendingBackup=null;
 function lsGet(k){try{return localStorage.getItem(k);}catch(e){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,v);}catch(e){}}
 const clone=o=>JSON.parse(JSON.stringify(o));
+
+/* ===== 自动保存：任何改动都写入本机，刷新/重开不还原成示例；只在明确清空时才重置 ===== */
+const AUTO_KEY='tutorAppData_v1';
+let _saveT=null;
+function persist(){
+  clearTimeout(_saveT);
+  _saveT=setTimeout(function(){try{lsSet(AUTO_KEY,JSON.stringify(backupSnapshot().data));}catch(e){}},120);
+}
+function persistNow(){try{lsSet(AUTO_KEY,JSON.stringify(backupSnapshot().data));}catch(e){}}
+/* 首次打开没有存档时，记录一份出厂快照，供“恢复示例数据”用 */
+function factorySnapshot(){
+  const key='tutorFactory_v1';let raw=lsGet(key);
+  if(!raw){raw=JSON.stringify(backupSnapshot().data);lsSet(key,raw);}
+  try{return JSON.parse(raw);}catch(e){return backupSnapshot().data;}
+}
 function backupSnapshot(){
   return {app:'tutor-backup',version:1,backedAt:new Date().toISOString(),data:{
-    students:clone(students),curStudent,meta:clone(meta),state:clone(state),impTags:clone(impTags),
+    students:clone(students),curStudent,stuSeq,meta:clone(meta),state:clone(state),impTags:clone(impTags),
     selSrcTypes:clone(selSrcTypes),impStep,
     stages:clone(stages),flowBlocksData:clone(flowBlocksData),flowHwData:clone(flowHwData),
     freeBlocks:clone(freeBlocks),freeHw:clone(freeHw),blockSeq,paperMode,
     smartBlocks:clone(smartBlocks),smartHw:clone(smartHw),smartStrategy,smartOrder:clone(smartOrder),smartFilter:clone(smartFilter),
-    qBank:clone(qBank),kBank:clone(kBank),bankFilter:clone(bankFilter),kbFilter:clone(kbFilter),kbViews:clone(kbViews),kbOpen:clone(kbOpen),sfOpen:clone(sfOpen),curK,
+    qBank:clone(qBank),kBank:clone(kBank),bankFilter:clone(bankFilter),bankOpen:clone(bankOpen),kbFilter:clone(kbFilter),kbViews:clone(kbViews),kbOpen:clone(kbOpen),sfOpen:clone(sfOpen),curK,
     pvData:clone(pvData),exportLibData:clone(exportLibData),fxTex
   }};
 }
 function backupText(){return JSON.stringify(backupSnapshot(),null,2);}
 function dataCounts(d){
   const ks=(d.pvData&&d.pvData.knowledge)||[],qs=(d.pvData&&d.pvData.questions)||[];
-  return '学生 '+Object.keys(d.students||{}).length+' 位 · 备课阶段 '+((d.stages||[]).length)+' 个 · 组卷板块 '+((d.flowBlocksData||[]).length+(d.freeBlocks||[]).length+(d.freeHw||[]).length)+' 个 · 资料 '+((d.exportLibData||[]).filter(x=>x.on).length)+' 项 · 待入库 '+(ks.length+qs.length)+' 条';
+  const stuN=Array.isArray(d.students)?d.students.length:Object.keys(d.students||{}).length;
+  return '学生 '+stuN+' 位 · 备课阶段 '+((d.stages||[]).length)+' 个 · 组卷板块 '+((d.flowBlocksData||[]).length+(d.freeBlocks||[]).length+(d.freeHw||[]).length)+' 个 · 资料 '+((d.exportLibData||[]).filter(x=>x.on).length)+' 项 · 待入库 '+(ks.length+qs.length)+' 条';
 }
 function openBackup(){
   document.getElementById('backupOv').classList.add('on');
@@ -1545,24 +1658,27 @@ function parseBackup(){
 }
 function assignObj(t,s){Object.keys(t).forEach(k=>delete t[k]);if(s&&typeof s==='object')Object.assign(t,s);}
 function assignArr(t,s){t.splice(0,t.length);if(Array.isArray(s))s.forEach(x=>t.push(x));}
-function doRestore(){
-  if(!pendingBackup){toast('请先解析备份');return;}
-  if(!confirm('确认用这份备份覆盖当前所有数据？未备份的改动会丢失。'))return;
-  const d=pendingBackup.data;
-  if(d.students&&Object.keys(d.students).length)assignObj(students,d.students);
-  curStudent=(d.curStudent&&students[d.curStudent])?d.curStudent:Object.keys(students)[0];
+function applyData(d){
+  if(d.students){students=clone(d.students);normalizeStudents();}
+  else{students=[{id:'s1',name:'新学生',grade:'',state:'',score:'',subTags:[],tbTags:[],extra:''}];}
+  curStudent=(d.curStudent&&students.some(s=>s.id===d.curStudent))?d.curStudent:(students[0]&&students[0].id);
   assignObj(meta,d.meta);assignObj(state,d.state);assignObj(impTags,d.impTags);assignArr(selSrcTypes,d.selSrcTypes);
   impStep=d.impStep||1;
   assignArr(stages,d.stages);assignArr(flowBlocksData,d.flowBlocksData);assignArr(flowHwData,d.flowHwData);
   assignArr(freeBlocks,d.freeBlocks);assignArr(freeHw,d.freeHw);
   blockSeq=d.blockSeq||10;paperMode=d.paperMode||'flow';
   assignArr(smartBlocks,d.smartBlocks);assignArr(smartHw,d.smartHw);smartStrategy=d.smartStrategy||'均衡';
-  if(d.qBank&&d.qBank.length)assignArr(qBank,d.qBank);
-  if(d.kBank&&d.kBank.length)assignArr(kBank,d.kBank);
+  if(Array.isArray(d.qBank))assignArr(qBank,d.qBank);
+  if(Array.isArray(d.kBank))assignArr(kBank,d.kBank);
+  /* 缺字段的旧数据兜底，避免 renderNeed 里 includes 报错 */
+  if(!impTags||!Array.isArray(impTags.types))impTags.types=['知识点'];
+  if(!Array.isArray(selSrcTypes))selSrcTypes.splice(0,selSrcTypes.length,'讲义');
   normalizeBanks();
-  assignObj(bankFilter,d.bankFilter);assignObj(kbFilter,d.kbFilter);assignArr(kbViews,d.kbViews);
+  assignObj(bankFilter,d.bankFilter);assignObj(bankOpen,d.bankOpen||{});assignObj(kbFilter,d.kbFilter);assignArr(kbViews,d.kbViews);
   assignObj(kbOpen,d.kbOpen||{});assignObj(sfOpen,d.sfOpen||{});
+  stuSeq=d.stuSeq||(students.length+1);
   assignObj(smartFilter,d.smartFilter);assignArr(smartOrder,d.smartOrder);
+  guardFilters();
   curK=d.curK||(kBank[0]&&kBank[0].term)||'';
   assignObj(pvData,d.pvData&&d.pvData.knowledge?d.pvData:{knowledge:[],questions:[]});
   assignArr(exportLibData,d.exportLibData);
@@ -1573,11 +1689,46 @@ function doRestore(){
   go('home');renderStudent();renderNeed();renderStages();setImp(impStep);
   renderFlowBlocks();renderFreeBlocks();renderBank();renderKBank();renderKCard();
   renderSmartUI();renderSmartBlocks();renderPv();renderExportLib();renderFx();
-  lsSet('tutorBackupAt',new Date().toISOString());
+  syncExportStudents();renderExportLib();
+}
+function doRestore(){
+  if(!pendingBackup){toast('请先解析备份');return;}
+  if(!confirm('确认用这份备份覆盖当前所有数据？未备份的改动会丢失。'))return;
+  const d=pendingBackup.data;
+  applyData(d);
+  lsSet('tutorBackupAt',new Date().toISOString());persistNow();
   closeOv2('backupOv');toast('已恢复备份 · '+dataCounts(d));
 }
 
-normalizeBanks();renderStudent();renderNeed();renderStages();setImp(1);setPath('local');renderFlowBlocks();renderFreeBlocks();renderBank();renderKBank();renderKCard();renderSmartUI();renderPv();initFx();
+/* 清空为空白：学生留一位空白的，题库/知识点库/流程/组卷全部清空，不写入任何示例 */
+function clearToBlank(){
+  if(!confirm('确认清空所有示例数据、从空白开始？当前数据会被清掉，建议先备份。'))return;
+  const blank={students:[{id:'s1',name:'新学生',grade:'',state:'',score:'',subTags:[],tbTags:[],extra:''}],curStudent:'s1',
+    meta:{grade:'高一',subject:'数学',book:'人教A版'},state:{content:'',flowExtra:'',jsonText:'',needStudent:'',currentImpPrompt:''},
+    impTags:{types:['知识点'],src:'讲义'},selSrcTypes:['讲义'],impStep:1,
+    stages:[],flowBlocksData:[],flowHwData:[],freeBlocks:[],freeHw:[],blockSeq:1,paperMode:'flow',
+    smartBlocks:[],smartHw:[],smartStrategy:'均衡',smartFilter:{subject:[],grade:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]},smartOrder:[],
+    qBank:[],kBank:[],bankFilter:{subject:[],grade:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]},
+    kbFilter:{kw:'',subject:[],grade:[],type:[],difficulty:[],freq:[],tag:[],countMin:0},kbViews:[],kbOpen:{},sfOpen:{},curK:'',
+    pvData:{knowledge:[],questions:[]},exportLibData:[],fxTex:''};
+  stuSeq=2;applyData(blank);persistNow();go('me');toast('已清空，从空白开始 · 可随时恢复示例数据');
+}
+/* 恢复出厂示例：仅在用户主动点时执行，不会自动把示例塞回来 */
+function restoreFactory(){
+  if(!confirm('确认恢复出厂示例数据？当前数据会被示例覆盖，建议先备份。'))return;
+  const f=factorySnapshot();stuSeq=(f.students||[]).length+1;applyData(f);persistNow();go('me');toast('已恢复示例数据');
+}
+/* 启动时：有自动存档就加载它，否则用页面内置数据；绝不因为刷新而把示例塞回来 */
+function autoLoad(){
+  const raw=lsGet(AUTO_KEY);
+  if(raw){try{const d=JSON.parse(raw);if(d&&d.students){applyData(d);return true;}}catch(e){}}
+  return false;
+}
+
+/* 在任何加载/清空之前先固化出厂快照，保证“恢复示例”永远能拿回原始示例 */
+factorySnapshot();
+normalizeStudents();normalizeBanks();autoLoad();syncExportStudents();
+renderStudent();renderNeed();renderStages();setImp(1);setPath('local');renderFlowBlocks();renderFreeBlocks();renderBank();renderKBank();renderKCard();renderSmartUI();renderPv();renderExportLib();initFx();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
 </body>
