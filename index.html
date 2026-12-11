@@ -189,6 +189,9 @@
 .editSheet label{display:block;font-size:11px;color:var(--ink2);margin:12px 0 5px}
 .editSheet input,.editSheet textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);background:#fff;font-family:inherit;line-height:1.6}
 .editSheet textarea{min-height:88px;resize:vertical}
+.editSheet .eprev{margin-top:5px;padding:9px 11px;background:var(--purple-s);border-radius:10px;font-size:12.5px;color:var(--ink);line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.editSheet .eprev .lbl{display:block;font-size:10px;color:var(--purple);margin-bottom:3px}
+.editSheet .eprev .katex{font-size:1em}
 .editSheet .ebtns{display:flex;gap:10px;margin-top:18px}
 .editSheet .ebtns .btn{flex:1}
 .editSheet .ebtns .btn.del{background:#FBE9EE;color:#B0546A;border:1px solid #F1CDD7;flex:.8}
@@ -240,7 +243,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.2</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.3</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -545,7 +548,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.2</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.3</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -827,9 +830,16 @@ function openEditor(o){
   if(!ov){ov=document.createElement('div');ov.id='editOv';ov.className='editOv';ov.innerHTML='<div class="editSheet" id="editSheet"></div>';document.body.appendChild(ov);}
   const sh=document.getElementById('editSheet');
   sh.innerHTML='<h3>'+esc(o.title)+'</h3><div class="ehint">'+esc(o.hint||'改完点保存，会自动存到这台手机')+'</div>'+
-    o.fields.map((f,i)=>'<label>'+esc(f.label)+'</label>'+(f.area?'<textarea id="ef'+i+'">'+esc(f.value)+'</textarea>':'<input id="ef'+i+'" value="'+esc(f.value)+'">')).join('')+
+    o.fields.map((f,i)=>'<label>'+esc(f.label)+'</label>'+(f.area?'<textarea id="ef'+i+'" oninput="previewEf('+i+')">'+esc(f.value)+'</textarea>':'<input id="ef'+i+'" value="'+esc(f.value)+'" oninput="previewEf('+i+')">')+(f.area?'<div class="eprev" id="epv'+i+'"></div>':'')).join('')+
     '<div class="ebtns">'+(o.onDelete?'<button class="btn del" onclick="deleteFromEditor()">删除</button>':'')+'<button class="btn gho" onclick="closeEditor()">取消</button><button class="btn pri" onclick="saveEditor()">保存</button></div>';
   ov.classList.add('on');
+  o.fields.forEach((f,i)=>{if(f.area)previewEf(i);});
+}
+function previewEf(i){
+  const src=document.getElementById('ef'+i),pv=document.getElementById('epv'+i);
+  if(!src||!pv)return;
+  const v=src.value.trim();
+  pv.innerHTML=v?'<span class="lbl">↑ 上面的内容会显示成这样：</span>'+fmtText(v):'<span class="lbl">↑ 在上方输入，这里实时显示效果</span>';
 }
 function closeEditor(){const ov=document.getElementById('editOv');if(ov)ov.classList.remove('on');_editState=null;}
 function saveEditor(){
@@ -845,7 +855,7 @@ function deleteFromEditor(){
 }
 function editQ(id){
   const q=qBank.find(x=>x.id===id);if(!q)return;
-  openEditor({title:'编辑题目',hint:'题干和答案都可以写 LaTeX，如 S_{快}、\\frac{a}{b}，保存后自动渲染成公式',
+  openEditor({title:'编辑题目',hint:'改中文即可，不用懂公式语言；蓝框里会实时显示公式长什么样，改坏了一眼能看到',
     fields:[
       {label:'题干',value:q.stem||'',area:true},
       {label:'答案 / 解析',value:q.answer||'',area:true},
@@ -865,7 +875,7 @@ function openQ(id){go('bank');setTimeout(()=>editQ(id),120);}
 function editK(){
   const k=kBank.find(x=>x.term===curK)||kBank[0];if(!k)return;
   const oldTerm=k.term;
-  openEditor({title:'编辑知识点',hint:'名称、讲解、易错点都能改；讲解里可写 LaTeX 公式',
+  openEditor({title:'编辑知识点',hint:'名称、讲解、易错点都能改中文；蓝框里实时显示公式效果，不用自己写代码',
     fields:[
       {label:'知识点名称',value:k.term||''},
       {label:'路径（用 › 分隔）',value:k.path||''},
@@ -1428,67 +1438,91 @@ function needText(){
 }
 function genImp(which){
   const need=needText();
+  const B='\\'; /* 单个反斜杠，避免转义层级数错 */
   let t='';
   if(which===1){
-    t='你是家教资料整理助手。我会上传资料（'+selSrcTypes.join('、')+'），请逐字识别后输出一份文字版供我核对。\n\n'+
-    need+'\n'+
-    '【输出要求】\n'+
-    '1. 知识点：名称 + 核心讲解（公式用 LaTeX）+ 易错点，分条列清楚。\n'+
-    '2. 题目：题干（公式用 LaTeX）+ 答案（必须写，含关键步骤）+ 题型 + 用途。\n'+
-    '3. 题型只能从这 9 类选：选择题 / 填空题 / 计算题 / 证明题 / 解答题 / 应用题 / 判断题 / 作图题 / 其他。用途只有「例题」或「练习」，拿不准标 [待定]。\n'+
-    '4. 严格贴合上面的年级、科目、教材、具体内容，只整理这部分；逐字识别，不改写、不编造；看不清标 [模糊:内容]。\n'+
-    '5. 不要输出年级、科目、教材、出处、页码——这些我在系统里自己选。\n'+
-    '6. 纯文本分节输出，不要 JSON，不要解释性开场白。\n\n'+
-    '这份文字版是给我核对用的，不用贴回 App；确认没问题后，请留在同一个对话里接着发话术②，我会让它转成 JSON。';
+    t=[
+      '你是「手写笔记整理助手」，专门帮家教老师把手写的理科笔记整理成可入库的资料。我会上传手写笔记（拍照或 PDF 截图），请逐页逐字辨认，输出一份文字版给我核对。',
+      '',
+      need,
+      '',
+      '【最重要：手写公式一律转成 LaTeX，禁止写成中文读音】',
+      '1. 上下标：S快 / S慢 / S跑道 写成 $S_{快}$ / $S_{慢}$ / $S_{跑道}$；x² 写成 $x^2$。',
+      '2. 分数用 $'+B+'frac{分子}{分母}$，根号用 $'+B+'sqrt{...}$，乘号用 $'+B+'times$。',
+      '3. 等式和运算放进同一个 $...$，例如 $S_{快}-S_{慢}=S_{跑道}$、$3x+150=600$。',
+      '4. 绝不要写「S快减S慢等于S跑道」这种中文读法，必须写成上面的 LaTeX。',
+      '5. 拿不准的公式也先写出 LaTeX，再在后面标 [模糊]，不要跳过不写。',
+      '',
+      '【输出要求】',
+      '1. 知识点：名称 + 核心讲解（公式用 LaTeX）+ 易错点，分条列清楚；笔记里画的示意图，用文字说明它表示什么模型。',
+      '2. 题目：完整题干 + 完整答案。每一问（如(1)(2)）单独列出；答案保留关键步骤和列式，不能只给最终结果；题干和答案里的公式都用 LaTeX。',
+      '3. 题型只能从这 9 类选：选择题 / 填空题 / 计算题 / 证明题 / 解答题 / 应用题 / 判断题 / 作图题 / 其他。用途只有「例题」或「练习」，拿不准标 [待定]。',
+      '4. 一题都不许漏、一个小问都不许合并省略；逐字识别，不改写、不编造；看不清标 [模糊:内容]。',
+      '5. 不要输出年级、科目、教材、出处、页码——这些我在 App 里自己选。',
+      '6. 纯文本分节输出，不要 JSON，不要解释性开场白。',
+      '',
+      '这份文字版给我核对用，不用贴回 App。确认无误后，请留在同一个对话里接着发话术②，我会让它转成 JSON。'
+    ].join('\n');
   }else{
-    t='你是数据结构化助手。请继续本对话，把上面我已核对过的文字版内容转成 JSON。\n\n'+
-    need+'\n'+
-    '【输出规则】\n'+
-    '只输出一个 JSON 对象，不要任何解释文字、不要 markdown 代码块。字段名照抄下面结构，不要改名：\n\n'+
-    '{\n'+
-    '  "knowledge": [\n'+
-    '    {\n'+
-    '      "id": "k1",\n'+
-    '      "term": "二次函数单调性",\n'+
-    '      "subject": "数学",\n'+
-    '      "grade": "高一",\n'+
-    '      "book": "人教A版",\n'+
-    '      "path": "数学 › 函数 › 二次函数",\n'+
-    '      "content": "核心讲解，公式用 LaTeX",\n'+
-    '      "pitfall": "易错点文字",\n'+
-    '      "tags": ["单调性", "图像法"],\n'+
-    '      "type": "计算题",\n'+
-    '      "difficulty": "基础",\n'+
-    '      "freq": "高频"\n'+
-    '    }\n'+
-    '  ],\n'+
-    '  "questions": [\n'+
-    '    {\n'+
-    '      "id": "q1",\n'+
-    '      "stem": "题干，公式用 LaTeX",\n'+
-    '      "answer": "答案 + 关键步骤，必填",\n'+
-    '      "subject": "数学",\n'+
-    '      "grade": "高一",\n'+
-    '      "knowledge": "二次函数单调性",\n'+
-    '      "type": "计算题",\n'+
-    '      "role": "例题",\n'+
-    '      "difficulty": "基础",\n'+
-    '      "freq": "高频",\n'+
-    '      "source": "讲义"\n'+
-    '    }\n'+
-    '  ]\n'+
-    '}\n\n'+
-    '【字段说明】\n'+
-    '- term = 知识点名称（不要写成 title）；book = 教材版本。\n'+
-    '- knowledge = 这道题挂到哪个知识点，填上面 knowledge 里的 term 文字，不要填 id、不要用数组。\n'+
-    '- type 题型只能是这 9 类之一：选择题/填空题/计算题/证明题/解答题/应用题/判断题/作图题/其他，绝不是例题/练习。\n'+
-    '- role 用途只能是「例题」或「练习」；difficulty 只能是 基础/进阶/挑战；freq 只能是 高频/中频/低频。\n'+
-    '- subject、grade、book、source 用我上面选定的值，不要自己编。\n'+
-    '- answer 每题必填（有题必有答案）；看不清填 null 或 "[模糊]"。\n'+
-    '- path 用 › 分隔；tags 是字符串数组。\n'+
-    '- 篇幅控制（重要）：content、pitfall、answer 每个最多 60 字，题干最多 80 字，知识点名最多 20 字。简洁概括就行——输出太长会被截断，数据会丢。\n'+
-    '- 内容多时分两次输出：第一次只给 {"knowledge":[...]}，第二次只给 {"questions":[...]}。App 支持分两次粘贴自动合并。\n'+
-    '- JSON 字符串里 LaTeX 反斜杠要转义：\\frac 写成 \\\\frac。看不清的字段填 null，不要编造。';
+    t=[
+      '你是「数据结构化助手」。请继续本对话，把上面我已核对过的文字版内容转成 JSON，字段名严格照下面结构，不要改名。',
+      '',
+      need,
+      '',
+      '只输出一个 JSON 对象，不要任何解释文字、不要 markdown 代码块、不要用```包裹。',
+      '',
+      '{',
+      '  "knowledge": [',
+      '    {',
+      '      "id": "k1",',
+      '      "term": "知识点名称",',
+      '      "subject": "数学",',
+      '      "grade": "高一",',
+      '      "book": "教材版本",',
+      '      "path": "数学 › 章节 › 知识点",',
+      '      "content": "核心讲解，公式用 LaTeX，保留全部步骤",',
+      '      "pitfall": "易错点文字",',
+      '      "tags": ["标签1", "标签2"],',
+      '      "type": "计算题",',
+      '      "difficulty": "基础",',
+      '      "freq": "高频"',
+      '    }',
+      '  ],',
+      '  "questions": [',
+      '    {',
+      '      "id": "q1",',
+      '      "stem": "完整题干，每一问都写全，公式用 LaTeX",',
+      '      "answer": "完整答案 + 关键列式步骤，必填",',
+      '      "subject": "数学",',
+      '      "grade": "高一",',
+      '      "knowledge": "知识点名称",',
+      '      "type": "解答题",',
+      '      "role": "例题",',
+      '      "difficulty": "基础",',
+      '      "freq": "高频",',
+      '      "source": "讲义"',
+      '    }',
+      '  ]',
+      '}',
+      '',
+      '【字段规则】',
+      '- term = 知识点名称（不要写成 title）；book = 教材版本。',
+      '- knowledge = 这道题挂到哪个知识点，填上面 knowledge 里的 term 文字，不要填 id、不要用数组。',
+      '- type 题型只能是这 9 类之一：选择题/填空题/计算题/证明题/解答题/应用题/判断题/作图题/其他，绝不是例题/练习。',
+      '- role 用途只能是「例题」或「练习」；difficulty 只能是 基础/进阶/挑战；freq 只能是 高频/中频/低频。',
+      '- subject、grade、book、source 用我上面选定的值，不要自己编。',
+      '- answer 每题必填，保留完整解题步骤和列式，不能只写结果；确实没有答案才填 null。',
+      '- path 用 › 分隔；tags 是字符串数组。',
+      '',
+      '【LaTeX 转义——最容易出错，务必照做】',
+      '- JSON 字符串里反斜杠要写两遍：LaTeX 的 '+B+'frac 在 JSON 里写成 '+B+B+'frac，'+B+'sqrt 写成 '+B+B+'sqrt，'+B+'times 写成 '+B+B+'times，'+B+'ge 写成 '+B+B+'ge。',
+      '- 下标花括号照常写不用改，如 $S_{跑道}$；整个公式仍用 $...$ 包住，例如 "$S_{快}-S_{慢}=S_{跑道}$"、"$'+B+B+'frac{a}{b}$"。',
+      '',
+      '【完整性与篇幅——不许删内容】',
+      '- 不许为了缩短而删减步骤、合并小问或省略知识点——完整优先，宁可输出长一点。',
+      '- 内容多时请分两次：第一次只输出 {"knowledge":[...]}，第二次只输出 {"questions":[...]}。App 支持分两次粘贴自动合并，绝不要为了塞进一条而砍内容。',
+      '- 看不清的字段填 null，不要编造；某段看不清就回去重出文字版让我核对。'
+    ].join('\n');
   }
   state.currentImpPrompt=t;
   document.getElementById('impPrompt').textContent=t;
