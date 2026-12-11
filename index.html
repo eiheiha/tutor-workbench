@@ -214,7 +214,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v6.6</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v6.7</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -441,7 +441,7 @@
           <div class="lh"><span class="title">第 3 步 · 粘 JSON → 预览</span></div>
           <div class="card"><div class="sub" id="needSummary">7年级 · 数学 · 浙教版</div></div>
           <div class="card"><textarea class="f" id="jsonText" rows="10" placeholder='粘贴 AI 返回的 JSON：{"knowledge":[...],"questions":[...]}' oninput="state.jsonText=this.value"></textarea></div>
-          <div class="btns"><button class="btn gho" onclick="setImp(2)">‹ 取话术</button><button class="btn pri" onclick="go('preview')">解析并预览 ›</button></div>
+          <div class="btns"><button class="btn gho" onclick="setImp(2)">‹ 取话术</button><button class="btn pri" onclick="parseAndPreview()">解析并预览 ›</button></div>
         </div>
       </div>
 
@@ -531,7 +531,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v6.6</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v6.7</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -1059,7 +1059,58 @@ function pvCardHtml(x,kind){
     '<span class="body" style="font-size:12.5px;flex:1">'+x.title+'</span>'+
     '<span class="pmini" onclick="pvEdit(\''+kind+'\',\''+x.id+'\')">改</span></div>'+
     '<div class="sub" style="margin:4px 0 0 25px">'+x.meta+(kind==='knowledge'&&x.tags?' · 标签：'+x.tags:'')+'</div>'+
+    pvDetail(x,kind)+
     (x.warn?'<div class="warn" style="margin-left:25px">'+x.warn+'</div>':'')+edit+'</div>';
+}
+/* ===== 真实 JSON 解析 → 预览 → 入库（字段对齐话术②） ===== */
+const normEnum=(v,arr,def)=>arr.indexOf(v)>=0?v:def;
+function parseImpJson(){
+  let raw=String(state.jsonText||'').trim();
+  if(!raw){toast('请先把 AI 返回的 JSON 粘到第 3 步');return false;}
+  raw=raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'').trim();
+  let obj;
+  try{obj=JSON.parse(raw);}catch(e){toast('JSON 格式不对：'+String(e.message).slice(0,40));return false;}
+  const K=Array.isArray(obj.knowledge)?obj.knowledge:[];
+  const Q=Array.isArray(obj.questions)?obj.questions:[];
+  if(!K.length&&!Q.length){toast('JSON 里没找到 knowledge / questions 数组');return false;}
+  const id2term={};K.forEach(k=>{id2term[String(k.id)]=k.term||k.title||'';});
+  const stamp=Date.now();
+  pvData.knowledge=K.map((x,i)=>{
+    const term=x.term||x.title||('知识点'+(i+1));
+    const tags=Array.isArray(x.tags)?x.tags.map(String):(typeof x.tags==='string'?x.tags.split(/[、,，]/).filter(Boolean):[]);
+    const path=Array.isArray(x.path)?x.path.join(' › '):String(x.path||term);
+    const raw={term,subject:String(x.subject||meta.subject),grade:String(x.grade||meta.grade),book:String(x.book||x.textbook||meta.book),
+      path,content:String(x.content||''),pitfall:String(x.pitfall||''),tags,
+      type:normEnum(x.type,Q_TYPES,guessQType(term)),difficulty:normEnum(x.difficulty,LEVELS,'基础'),freq:normEnum(x.freq,FREQ,'中频')};
+    return {id:String(x.id||('k'+stamp+'_'+i)),title:term,
+      meta:raw.grade+'·'+raw.subject+'·'+raw.book+' / '+raw.path,tags:tags.join('、'),on:true,_raw:raw};
+  });
+  pvData.questions=Q.map((x,i)=>{
+    const stem=String(x.stem||x.title||('题目'+(i+1)));
+    let kn=typeof x.knowledge==='string'?x.knowledge:(Array.isArray(x.knowledge)?x.knowledge.join('、'):'');
+    if(!kn&&Array.isArray(x.knowledgeIds))kn=x.knowledgeIds.map(id=>id2term[String(id)]||String(id)).join('、');
+    if(!kn&&K.length)kn=(K[0].term||K[0].title||'未分类');
+    const raw={stem,answer:String(x.answer==null?'':x.answer),subject:String(x.subject||meta.subject),grade:String(x.grade||meta.grade),
+      knowledge:kn||'未分类',type:normEnum(x.type,Q_TYPES,guessQType(stem)),role:normEnum(x.role,ROLES,'练习'),
+      difficulty:normEnum(x.difficulty,LEVELS,'基础'),freq:normEnum(x.freq,FREQ,'中频'),source:String(x.source||impTags.src)};
+    const warn=/模糊|待定/.test(stem+raw.answer)?'[模糊/待定] 请核对':'';
+    return {id:String(x.id||('q'+stamp+'_'+i)),title:stem,
+      meta:raw.type+' · '+raw.role+' · 挂「'+raw.knowledge+'」 · 出处：'+raw.source,tags:'',on:true,warn,_raw:raw};
+  });
+  renderPv();persist();
+  toast('已解析：'+K.length+' 个知识点 / '+Q.length+' 道题（含答案），逐条核对后入库');
+  return true;
+}
+function parseAndPreview(){if(parseImpJson())go('preview');}
+function pvDetail(x,kind){
+  const r=x._raw||{};
+  if(kind==='questions'){
+    return r.answer?'<div class="sub" style="margin:4px 0 0 25px;color:var(--purple)">答案：'+esc(String(r.answer).slice(0,140))+'</div>':'<div class="sub" style="margin:4px 0 0 25px;color:#B06C7E">答案缺失 · 建议补上</div>';
+  }
+  const p=[];
+  if(r.content)p.push('讲解：'+esc(String(r.content).slice(0,90)));
+  if(r.pitfall)p.push('易错：'+esc(String(r.pitfall).slice(0,70)));
+  return p.length?'<div class="sub" style="margin:4px 0 0 25px">'+p.join(' · ')+'</div>':'';
 }
 function renderPv(){
   document.getElementById('pvKnowledge').innerHTML=pvData.knowledge.map(x=>pvCardHtml(x,'knowledge')).join('');
@@ -1076,11 +1127,41 @@ function pvSave(kind,id){
   x.title=document.getElementById('pv-t-'+id).value.trim()||x.title;
   x.meta=document.getElementById('pv-m-'+id).value.trim()||x.meta;
   if(kind==='knowledge'){const g=document.getElementById('pv-g-'+id);if(g)x.tags=g.value.trim();}
+  if(x._raw){if(kind==='knowledge')x._raw.term=x.title;else x._raw.stem=x.title;}
   x._edit=false;renderPv();toast('已修改，入库时用改后的内容');
 }
 function savePv(kind){
-  const n=pvData[kind].filter(x=>x.on).length;
-  toast(kind==='knowledge'?'已存入知识点库：'+n+' 条':'已存入题库：'+n+' 道');
+  const sel=pvData[kind].filter(x=>x.on);
+  if(!sel.length){toast('没有勾选的条目');return;}
+  let added=0,dup=0;
+  if(kind==='knowledge'){
+    sel.forEach(x=>{
+      const r=x._raw||{},term=x.title||r.term;
+      if(kBank.some(k=>k.term===term)){dup++;return;}
+      const cnt=qBank.filter(q=>q.knowledge===term).length;
+      kBank.push({term,subject:r.subject||meta.subject,grade:r.grade||meta.grade,book:r.book||meta.book,
+        path:r.path||term,content:r.content||'',pitfall:r.pitfall||'',tags:Array.isArray(r.tags)?r.tags:[],
+        type:r.type||guessQType(term),difficulty:r.difficulty||'基础',freq:r.freq||'中频',count:cnt});
+      added++;
+    });
+    renderKBank();renderKCard();
+  }else{
+    sel.forEach(x=>{
+      const r=x._raw||{},stem=x.title||r.stem;
+      if(qBank.some(q=>q.stem===stem)){dup++;return;}
+      qBank.push({id:x.id||r.id||('q'+Date.now()+Math.random().toString(36).slice(2,6)),stem,answer:r.answer||'',
+        subject:r.subject||meta.subject,grade:r.grade||meta.grade,knowledge:r.knowledge||'未分类',
+        type:r.type||guessQType(stem),role:r.role||'练习',difficulty:r.difficulty||'基础',freq:r.freq||'中频',
+        source:r.source||impTags.src,on:true});
+      added++;
+    });
+    renderBank();renderHome();
+    // 回填知识点关联题数
+    kBank.forEach(k=>{k.count=qBank.filter(q=>q.knowledge===k.term).length;});
+    renderKBank();renderKCard();
+  }
+  persistNow();
+  toast('已入库 '+added+' '+(kind==='knowledge'?'个知识点':'道题')+(dup?'（'+dup+' 条重复跳过）':''));
 }
 
 /* 导入三步 */
@@ -1148,23 +1229,63 @@ function genImp(which){
   const need=needText();
   let t='';
   if(which===1){
-    t='你是家教资料整理助手。我会上传资料（'+selSrcTypes.join('、')+'），请识别后输出一份文字版供我核对。\n\n'+
+    t='你是家教资料整理助手。我会上传资料（'+selSrcTypes.join('、')+'），请逐字识别后输出一份文字版供我核对。\n\n'+
     need+'\n'+
     '【输出要求】\n'+
-    '1. 知识点：标题 + 核心讲解（公式用 LaTeX）+ 易错点 / 提醒。\n'+
-    '2. 题目：题干（公式用 LaTeX）+ 答案 + 题型（选择题 / 填空题 / 计算题 / 证明题 / 解答题 等）+ 用途（例题 / 练习，拿不准标 [待定]）。\n'+
-    '3. 严格贴合上面的年级、科目、教材、具体内容，只整理这部分；逐字识别，不改写、不编造；看不清标 [模糊:内容]。\n'+
-    '4. 不要输出年级、科目、教材、出处、页码——这些我在系统里自己选；题型和用途要按第 2 条输出。\n'+
-    '5. 纯文本分节输出，不要 JSON，不要解释性开场白。';
+    '1. 知识点：名称 + 核心讲解（公式用 LaTeX）+ 易错点，分条列清楚。\n'+
+    '2. 题目：题干（公式用 LaTeX）+ 答案（必须写，含关键步骤）+ 题型 + 用途。\n'+
+    '3. 题型只能从这 9 类选：选择题 / 填空题 / 计算题 / 证明题 / 解答题 / 应用题 / 判断题 / 作图题 / 其他。用途只有「例题」或「练习」，拿不准标 [待定]。\n'+
+    '4. 严格贴合上面的年级、科目、教材、具体内容，只整理这部分；逐字识别，不改写、不编造；看不清标 [模糊:内容]。\n'+
+    '5. 不要输出年级、科目、教材、出处、页码——这些我在系统里自己选。\n'+
+    '6. 纯文本分节输出，不要 JSON，不要解释性开场白。\n\n'+
+    '这份文字版是给我核对用的，不用贴回 App；确认没问题后，请留在同一个对话里接着发话术②，我会让它转成 JSON。';
   }else{
-    t='你是数据结构化助手。请根据你刚才输出的、我已核对过的文字版内容，转成 JSON。\n\n'+
+    t='你是数据结构化助手。请继续本对话，把上面我已核对过的文字版内容转成 JSON。\n\n'+
     need+'\n'+
     '【输出规则】\n'+
-    '只输出一个 JSON 对象，不要解释文字。\n'+
-    'knowledge 数组（→ 知识点库）：id、grade、subject、textbook、path 数组（学科>章>节>知识点）、title、content、tags、pitfall、type（常见题型：选择题/填空题/计算题/证明题/解答题）、difficulty（基础/进阶/挑战）、freq（高频/中频/低频）；grade/subject/textbook 必须用上面我选定的值。\n'+
-    'questions 数组（→ 题库）：id、stem、type（题型：选择题/填空题/计算题/证明题/解答题/应用题/判断题，绝不是例题/练习）、role（用途："例题" 或 "练习"）、difficulty（基础/进阶/挑战）、freq（高频/中频/低频）、knowledgeIds 数组（指向 knowledge 的 id）、source（用我选定的出处）、answer。\n'+
-    'knowledgeIds 的 id 必须能在 knowledge 里找到，题目才能自动挂上知识点。\n'+
-    'JSON 字符串里 LaTeX 反斜杠要转义（\\frac 写作 \\\\frac）。看不清填 null，不要编造。';
+    '只输出一个 JSON 对象，不要任何解释文字、不要 markdown 代码块。字段名照抄下面结构，不要改名：\n\n'+
+    '{\n'+
+    '  "knowledge": [\n'+
+    '    {\n'+
+    '      "id": "k1",\n'+
+    '      "term": "二次函数单调性",\n'+
+    '      "subject": "数学",\n'+
+    '      "grade": "高一",\n'+
+    '      "book": "人教A版",\n'+
+    '      "path": "数学 › 函数 › 二次函数",\n'+
+    '      "content": "核心讲解，公式用 LaTeX",\n'+
+    '      "pitfall": "易错点文字",\n'+
+    '      "tags": ["单调性", "图像法"],\n'+
+    '      "type": "计算题",\n'+
+    '      "difficulty": "基础",\n'+
+    '      "freq": "高频"\n'+
+    '    }\n'+
+    '  ],\n'+
+    '  "questions": [\n'+
+    '    {\n'+
+    '      "id": "q1",\n'+
+    '      "stem": "题干，公式用 LaTeX",\n'+
+    '      "answer": "答案 + 关键步骤，必填",\n'+
+    '      "subject": "数学",\n'+
+    '      "grade": "高一",\n'+
+    '      "knowledge": "二次函数单调性",\n'+
+    '      "type": "计算题",\n'+
+    '      "role": "例题",\n'+
+    '      "difficulty": "基础",\n'+
+    '      "freq": "高频",\n'+
+    '      "source": "讲义"\n'+
+    '    }\n'+
+    '  ]\n'+
+    '}\n\n'+
+    '【字段说明】\n'+
+    '- term = 知识点名称（不要写成 title）；book = 教材版本。\n'+
+    '- knowledge = 这道题挂到哪个知识点，填上面 knowledge 里的 term 文字，不要填 id、不要用数组。\n'+
+    '- type 题型只能是这 9 类之一：选择题/填空题/计算题/证明题/解答题/应用题/判断题/作图题/其他，绝不是例题/练习。\n'+
+    '- role 用途只能是「例题」或「练习」；difficulty 只能是 基础/进阶/挑战；freq 只能是 高频/中频/低频。\n'+
+    '- subject、grade、book、source 用我上面选定的值，不要自己编。\n'+
+    '- answer 每题必填（有题必有答案）；看不清填 null 或 "[模糊]"。\n'+
+    '- path 用 › 分隔；tags 是字符串数组。\n'+
+    '- JSON 字符串里 LaTeX 反斜杠要转义：\\frac 写成 \\\\frac。看不清的字段填 null，不要编造。';
   }
   state.currentImpPrompt=t;
   document.getElementById('impPrompt').textContent=t;
@@ -1335,7 +1456,8 @@ function renderBank(){
       '<span class="qtag">'+q.knowledge+'</span>'+
       '<span class="qtag d" onclick="cycleQDiff(\''+q.id+'\')">难度 '+q.difficulty+'</span>'+
       '<span class="qtag f" onclick="editQFreq(\''+q.id+'\')">考频 '+q.freq+'</span>'+
-      '<span class="sub">'+q.source+'</span></div></div>').join('')||
+      '<span class="sub">'+q.source+'</span></div>'+
+      (q.answer?'<div class="sub" style="margin-top:6px;padding:7px 9px;background:var(--purple-s);border-radius:9px;line-height:1.6"><b style="color:var(--purple)">答案：</b>'+esc(String(q.answer).slice(0,220))+'</div>':'')+'</div>').join('')||
     '<div class="card" style="text-align:center;color:var(--ink2);font-size:12px">没有符合条件的题，放宽筛选试试</div>';
 }
 function toggleQ(id){const q=qBank.find(x=>x.id===id);q.on=!q.on;renderBank();}
@@ -1430,7 +1552,9 @@ function renderKCard(){
     '<div class="frow2"><span class="sub">学科 · <b style="color:var(--ink)">'+k.subject+'</b></span><span class="sub">年级 · <b style="color:var(--ink)">'+k.grade+'</b></span></div>'+
     '<div class="row" style="margin-top:7px;gap:6px"><span class="qtag h" onclick="editKType(\''+k.term+'\')">常见题型 '+k.type+' ›</span>'+
     '<span class="qtag d" onclick="cycleKDiff(\''+k.term+'\')">难度 '+k.difficulty+' ›</span>'+
-    '<span class="qtag f" onclick="editKFreq(\''+k.term+'\')">考频 '+k.freq+' ›</span><span class="sub">关联题 '+k.count+' 道</span></div>';
+    '<span class="qtag f" onclick="editKFreq(\''+k.term+'\')">考频 '+k.freq+' ›</span><span class="sub">关联题 '+k.count+' 道</span></div>'+
+    (k.content?'<div class="sub" style="margin-top:9px;line-height:1.7"><b style="color:var(--ink)">核心讲解：</b>'+esc(String(k.content).slice(0,400))+'</div>':'')+
+    (k.pitfall?'<div class="sub" style="margin-top:7px;line-height:1.7;color:#B06C7E"><b>易错点：</b>'+esc(String(k.pitfall).slice(0,300))+'</div>':'');
 }
 function openKCard(term){curK=term;renderKCard();go('knowledge');}
 function editKType(term){
