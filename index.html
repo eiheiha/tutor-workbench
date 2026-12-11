@@ -166,6 +166,31 @@
   .flash{animation:flashhl 1.4s ease;border-radius:12px}
   /* 公式编辑器 */
   .katex-wrap{overflow-x:auto;padding:2px 0}
+/* 公式混排与卡片排版 */
+.fxin{color:var(--ink)}
+.fxin .katex{font-size:1em}
+.ktext{line-height:1.85;white-space:pre-wrap;word-break:break-word}
+.qcard{margin:0 20px 14px;padding:15px 16px;border-radius:20px;box-shadow:0 3px 14px rgba(110,98,128,.06)}
+.qcard .q{font-size:14px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+.qmeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:10px}
+.qmeta .qans{margin-left:auto;font-size:10px;color:var(--purple);cursor:pointer}
+.qcard .qhead{display:flex;align-items:flex-start;gap:9px}
+.qno{flex:none;width:21px;height:21px;border-radius:8px;background:var(--purple-s);color:var(--purple);font-size:11px;line-height:21px;text-align:center;margin-top:1px}
+.qedit{margin-left:auto;font-size:10px;color:var(--purple);cursor:pointer;padding:2px 6px;border:1px solid var(--purple-s);border-radius:8px}
+.ansblk{margin-top:10px;padding:10px 12px;background:var(--purple-s);border-radius:12px;line-height:1.75;font-size:12.5px;color:var(--ink)}
+.ansblk b{color:var(--purple)}
+.ansblk .katex{font-size:1em}
+/* 通用编辑弹层 */
+.editOv{position:fixed;inset:0;background:rgba(40,32,44,.4);z-index:300;display:none;align-items:flex-end}
+.editOv.on{display:flex}
+.editSheet{background:#fff;width:100%;max-height:88vh;overflow-y:auto;border-radius:24px 24px 0 0;padding:18px 20px 26px;box-shadow:0 -8px 30px rgba(0,0,0,.12)}
+.editSheet h3{font-size:16px;color:var(--ink);margin:2px 0 4px}
+.editSheet .ehint{font-size:11px;color:var(--ink2);margin-bottom:12px}
+.editSheet label{display:block;font-size:11px;color:var(--ink2);margin:12px 0 5px}
+.editSheet input,.editSheet textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);background:#fff;font-family:inherit;line-height:1.6}
+.editSheet textarea{min-height:88px;resize:vertical}
+.editSheet .ebtns{display:flex;gap:10px;margin-top:18px}
+.editSheet .ebtns .btn{flex:1}
   .fx-live{background:#fff;border:1.5px solid var(--purple);border-radius:13px;padding:12px;min-height:52px;display:flex;align-items:center;justify-content:center;font-size:15px;color:var(--ink)}
   .fx-live .katex{font-size:1.15em}
   .fx-src{font-family:"SFMono-Regular",Consolas,monospace;font-size:11px;color:var(--purple);background:var(--purple-s);border-radius:9px;padding:7px 9px;margin-top:7px;word-break:break-all;line-height:1.6}
@@ -214,7 +239,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v6.9</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.0</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -261,21 +286,9 @@
 
       <!-- ============ 知识点卡片 ============ -->
       <div class="page" id="knowledge">
-        <div class="top"><span class="back" onclick="back()"></span><h2>知识点卡片</h2><span class="act" onclick="go('formula')">编辑</span></div>
-        <div class="sub sec" style="margin-bottom:10px" id="kPath">数学 › 函数 › 二次函数 › 单调性</div>
-        <div class="card" id="kBasic"></div>
-        <div class="card tint-p">
-          <div class="row"><span class="title" style="font-size:16px" id="kTitle">二次函数单调性</span><span class="tag v">人教A版</span></div>
-          <div class="formula katex-wrap" id="k-demo1">f(x)=ax^2+bx+c\quad(a\neq0)</div>
-          <div class="formula katex-wrap" id="k-demo2">x_{轴}=-\frac{b}{2a}</div>
-        </div>
-        <div class="card"><div class="title" style="margin-bottom:5px">核心讲解</div><div class="body">开口向上时，对称轴左侧递减、右侧递增；开口向下相反。关键是先看 a 的符号，再看区间相对对称轴的位置。</div></div>
-        <div class="card"><div class="title" style="margin-bottom:5px">判定方法</div><div class="sub" style="line-height:1.9">① 定义法：取值—作差—定号<br>② 图像法：看开口与对称轴<br>③ 导数法：f′(x) 正负定增减</div></div>
-        <div class="card"><span class="tag a">易错点</span><div class="sub" style="margin-top:6px">忽略 a 符号；混淆区间在对称轴哪侧；把端点写进开区间</div></div>
-        <div class="lh"><span class="title">关联题目 · 5</span><span class="sub">来自题库</span></div>
-        <div class="card" onclick="goPick('bank')" style="cursor:pointer"><div class="q">求 f(x)=x²−4x+3 的增区间</div><div class="sub" style="margin-top:4px">讲义 P12</div></div>
-        <div class="card" onclick="goPick('bank')" style="cursor:pointer"><div class="q">判断 f(x)=−x²+2x 在 [0,2] 增减</div><div class="sub" style="margin-top:4px">作业 12/05</div></div>
-        <div class="btns"><button class="btn gho" onclick="toast('已加入备课')">加入备课</button><button class="btn pri" onclick="goPick('bank')">举一反三</button></div>
+        <div class="top"><span class="back" onclick="back()"></span><h2>知识点卡片</h2><span class="act" onclick="editK()">编辑</span></div>
+        <div class="sub sec" style="margin-bottom:10px" id="kPath"></div>
+        <div id="kDetail"></div>
       </div>
 
       <!-- ============ 公式编辑器 ============ -->
@@ -531,7 +544,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v6.9</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.0</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -805,6 +818,55 @@ function backToPick(){
   toast('已回到'+(pageName[t]||'')+' · 原位置');
 }
 let tt;
+/* ===== 通用编辑弹层：题目 / 知识点 都能改 ===== */
+let _editState=null;
+function openEditor(o){
+  _editState=o;
+  let ov=document.getElementById('editOv');
+  if(!ov){ov=document.createElement('div');ov.id='editOv';ov.className='editOv';ov.innerHTML='<div class="editSheet" id="editSheet"></div>';document.body.appendChild(ov);}
+  const sh=document.getElementById('editSheet');
+  sh.innerHTML='<h3>'+esc(o.title)+'</h3><div class="ehint">'+esc(o.hint||'改完点保存，会自动存到这台手机')+'</div>'+
+    o.fields.map((f,i)=>'<label>'+esc(f.label)+'</label>'+(f.area?'<textarea id="ef'+i+'">'+esc(f.value)+'</textarea>':'<input id="ef'+i+'" value="'+esc(f.value)+'">')).join('')+
+    '<div class="ebtns"><button class="btn gho" onclick="closeEditor()">取消</button><button class="btn pri" onclick="saveEditor()">保存</button></div>';
+  ov.classList.add('on');
+}
+function closeEditor(){const ov=document.getElementById('editOv');if(ov)ov.classList.remove('on');_editState=null;}
+function saveEditor(){
+  if(!_editState)return;
+  const vals=_editState.fields.map((f,i)=>{const e=document.getElementById('ef'+i);return e?e.value:'';});
+  try{_editState.onSave(vals);}catch(e){toast('保存失败：'+String(e.message).slice(0,40));return;}
+  closeEditor();persistNow();toast('已保存');
+}
+function editQ(id){
+  const q=qBank.find(x=>x.id===id);if(!q)return;
+  openEditor({title:'编辑题目',hint:'题干和答案都可以写 LaTeX，如 S_{快}、\\frac{a}{b}，保存后自动渲染成公式',
+    fields:[
+      {label:'题干',value:q.stem||'',area:true},
+      {label:'答案 / 解析',value:q.answer||'',area:true},
+      {label:'知识点',value:q.knowledge||''},
+      {label:'出处',value:q.source||''}
+    ],
+    onSave:v=>{q.stem=v[0]||q.stem;q.answer=v[1];q.knowledge=v[2]||'未分类';q.source=v[3]||q.source;
+      renderBank();renderKCard();renderHome();renderPv();}});
+}
+function openQ(id){go('bank');setTimeout(()=>editQ(id),120);}
+function editK(){
+  const k=kBank.find(x=>x.term===curK)||kBank[0];if(!k)return;
+  const oldTerm=k.term;
+  openEditor({title:'编辑知识点',hint:'名称、讲解、易错点都能改；讲解里可写 LaTeX 公式',
+    fields:[
+      {label:'知识点名称',value:k.term||''},
+      {label:'路径（用 › 分隔）',value:k.path||''},
+      {label:'核心讲解',value:k.content||'',area:true},
+      {label:'易错点',value:k.pitfall||'',area:true}
+    ],
+    onSave:v=>{
+      const nt=v[0].trim()||oldTerm;
+      k.term=nt;k.path=v[1]||k.path;k.content=v[2];k.pitfall=v[3];
+      if(nt!==oldTerm){curK=nt;qBank.forEach(q=>{if(q.knowledge===oldTerm)q.knowledge=nt;});}
+      renderKBank();renderKCard();renderBank();renderHome();
+    }});
+}
 function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),1900);}
 function tick(el){el.classList.toggle('on');el.textContent=el.classList.contains('on')?'✓':'';}
 function chip(el){const b=el.parentElement;b.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');}
@@ -1448,6 +1510,26 @@ function katexHTML(tex){
   if(window.katex){try{return katex.renderToString(tex,{throwOnError:false,displayMode:false});}catch(e){}}
   return '<span style="font-family:serif">'+tex.replace(/\\frac\{([^}]*)\}\{([^}]*)\}/g,'$1/$2').replace(/\\sqrt\{([^}]*)\}/g,'√($1)').replace(/[\\{}]/g,'')+'</span>';
 }
+/* 通用混排：正文里出现 LaTeX 片段就渲染成公式，中文照常显示 */
+function fmtText(v){
+  const s=String(v==null?'':v);
+  if(!s)return '';
+  const parts=[];
+  const re=/(\$[^$]+\$)|(\\\([^)]*\\\))/g;
+  let last=0,m;
+  while((m=re.exec(s))!==null){
+    if(m.index>last)parts.push({tex:false,t:s.slice(last,m.index)});
+    const seg=m[0];
+    parts.push({tex:true,t:(seg[0]==='$'?seg.slice(1,-1):seg.slice(2,-2))});
+    last=m.index+seg.length;
+  }
+  if(last<s.length)parts.push({tex:false,t:s.slice(last)});
+  return parts.map(p=>{
+    if(p.tex)return '<span class="fxin">'+katexHTML(p.t.trim())+'</span>';
+    return p.t.replace(/([A-Za-z])(_\{[^}]*\}|\^\{[^}]*\})|(\\[a-zA-Z]+(?:\{[^}]*\})*)/g,
+      (full)=>'<span class="fxin">'+katexHTML(full)+'</span>');
+  }).join('');
+}
 function renderFx(){
   document.getElementById('fxLive').innerHTML=katexHTML(fxTex);
   document.getElementById('fxSrc').textContent=fxTex;
@@ -1567,16 +1649,20 @@ function renderBank(){
   renderBankFilters();
   const list=filteredQ();
   document.getElementById('bankCount').textContent='· '+list.length+' / '+qBank.length+' 道';
-  document.getElementById('bankList').innerHTML=list.map(q=>
-    '<div class="card"><div class="row"><div class="q" style="flex:1">'+q.stem+'</div><div class="ck '+(q.on?'on':'')+'" onclick="toggleQ(\''+q.id+'\')">'+(q.on?'✓':'')+'</div></div>'+
-    '<div class="row" style="margin-top:6px;flex-wrap:wrap;gap:5px">'+
-      '<span class="qtag h" onclick="editQType(\''+q.id+'\')" title="题型：选择题/填空题/计算题…">题型 '+q.type+' ›</span>'+
-      '<span class="qtag" onclick="cycleQRole(\''+q.id+'\')" title="用途：决定智能组卷放例题块还是练习块">'+q.role+' ›</span>'+
-      '<span class="qtag">'+q.knowledge+'</span>'+
-      '<span class="qtag d" onclick="cycleQDiff(\''+q.id+'\')">难度 '+q.difficulty+'</span>'+
-      '<span class="qtag f" onclick="editQFreq(\''+q.id+'\')">考频 '+q.freq+'</span>'+
-      '<span class="sub">'+q.source+'</span></div>'+
-      (q.answer?'<div class="sub" style="margin-top:6px;padding:7px 9px;background:var(--purple-s);border-radius:9px;line-height:1.6"><b style="color:var(--purple)">答案：</b>'+esc(String(q.answer).slice(0,220))+'</div>':'')+'</div>').join('')||
+  document.getElementById('bankList').innerHTML=list.map((q,idx)=>
+    '<div class="card qcard">'+
+    '<div class="qhead"><span class="qno">'+(idx+1)+'</span><div class="q" style="flex:1">'+fmtText(q.stem)+'</div><div class="ck '+(q.on?'on':'')+'" onclick="toggleQ(\''+q.id+'\')">'+(q.on?'✓':'')+'</div></div>'+
+    '<div class="qmeta">'+
+      '<span class="qtag h" onclick="editQType(\''+q.id+'\')">'+esc(q.type)+' ›</span>'+
+      '<span class="qtag" onclick="cycleQRole(\''+q.id+'\')">'+esc(q.role)+' ›</span>'+
+      '<span class="qtag">'+esc(q.knowledge)+'</span>'+
+      '<span class="qtag d" onclick="cycleQDiff(\''+q.id+'\')">'+esc(q.difficulty)+'</span>'+
+      '<span class="qtag f" onclick="editQFreq(\''+q.id+'\')">'+esc(q.freq)+'</span>'+
+      '<span class="sub">'+esc(q.source||'')+'</span>'+
+      '<span class="qedit" onclick="editQ(\''+q.id+'\')">✎ 编辑</span>'+
+    '</div>'+
+    (q.answer?'<div class="ansblk" onclick="editQ(\''+q.id+'\')"><b>答案 / 解析：</b><br>'+fmtText(q.answer)+'</div>':'<div class="ansblk" style="color:var(--purple)" onclick="editQ(\''+q.id+'\')">＋ 点这里补答案</div>')+
+    '</div>').join('')||
     '<div class="card" style="text-align:center;color:var(--ink2);font-size:12px">没有符合条件的题，放宽筛选试试</div>';
 }
 function toggleQ(id){const q=qBank.find(x=>x.id===id);q.on=!q.on;renderBank();}
@@ -1662,18 +1748,26 @@ function renderKBank(){
     '<div class="card" style="text-align:center;color:var(--ink2);font-size:12px">没有符合条件的知识点，放宽筛选试试</div>';
 }
 function renderKCard(){
+  const box=document.getElementById('kDetail');
+  if(!box)return;
   const k=kBank.find(x=>x.term===curK)||kBank[0];
-  const titleEl=document.getElementById('kTitle');
-  if(!k){if(titleEl)titleEl.textContent='暂无知识点';return;}
-  document.getElementById('kTitle').textContent=k.term;
-  document.getElementById('kPath').textContent=k.path;
-  document.getElementById('kBasic').innerHTML=
-    '<div class="frow2"><span class="sub">学科 · <b style="color:var(--ink)">'+k.subject+'</b></span><span class="sub">年级 · <b style="color:var(--ink)">'+k.grade+'</b></span></div>'+
-    '<div class="row" style="margin-top:7px;gap:6px"><span class="qtag h" onclick="editKType(\''+k.term+'\')">常见题型 '+k.type+' ›</span>'+
-    '<span class="qtag d" onclick="cycleKDiff(\''+k.term+'\')">难度 '+k.difficulty+' ›</span>'+
-    '<span class="qtag f" onclick="editKFreq(\''+k.term+'\')">考频 '+k.freq+' ›</span><span class="sub">关联题 '+k.count+' 道</span></div>'+
-    (k.content?'<div class="sub" style="margin-top:9px;line-height:1.7"><b style="color:var(--ink)">核心讲解：</b>'+esc(String(k.content).slice(0,400))+'</div>':'')+
-    (k.pitfall?'<div class="sub" style="margin-top:7px;line-height:1.7;color:#B06C7E"><b>易错点：</b>'+esc(String(k.pitfall).slice(0,300))+'</div>':'');
+  if(!k){box.innerHTML='<div class="card" style="text-align:center;color:var(--ink2)">暂无知识点，去「导入」页导入一批吧</div>';return;}
+  const pe=document.getElementById('kPath');if(pe)pe.textContent=k.path||'';
+  const rel=qBank.filter(q=>q.knowledge===k.term);
+  const rows=(q)=>'<div class="card qcard" style="cursor:pointer" onclick="openQ(\''+escA(q.id)+'\')"><div class="q">'+fmtText(q.stem)+'</div><div class="qmeta">'+
+      '<span class="qtag h">'+esc(q.type)+'</span><span class="qtag d">'+esc(q.difficulty)+'</span><span class="sub">'+esc(q.source||'')+'</span>'+
+      (q.answer?'<span class="qans">答案 ▾</span>':'')+'</div></div>';
+  box.innerHTML=
+    '<div class="card"><div class="row"><span class="title" style="font-size:15px">'+esc(k.term)+'</span><span class="tag v">'+esc(k.book||'教材')+'</span></div>'+
+    '<div class="frow2" style="margin-top:8px"><span class="sub">学科 · <b style="color:var(--ink)">'+esc(k.subject)+'</b></span><span class="sub">年级 · <b style="color:var(--ink)">'+esc(k.grade)+'</b></span></div>'+
+    '<div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap"><span class="qtag h" onclick="editK()">题型 '+esc(k.type)+' ›</span>'+
+    '<span class="qtag d" onclick="cycleKDiff(\''+escA(k.term)+'\')">难度 '+esc(k.difficulty)+' ›</span>'+
+    '<span class="qtag f" onclick="editKFreq(\''+escA(k.term)+'\')">考频 '+esc(k.freq)+' ›</span><span class="sub">关联题 '+rel.length+' 道</span></div></div>'+
+    (k.content?'<div class="card"><div class="title" style="margin-bottom:6px">核心讲解</div><div class="body ktext">'+fmtText(k.content)+'</div></div>':'')+
+    (k.pitfall?'<div class="card"><span class="tag a">易错点</span><div class="body ktext" style="margin-top:6px;color:#B06C7E">'+fmtText(k.pitfall)+'</div></div>':'')+
+    '<div class="lh"><span class="title">关联题目 · '+rel.length+'</span><span class="sub">来自题库</span></div>'+
+    (rel.length?rel.map(rows).join(''):'<div class="card" style="text-align:center;color:var(--ink2);font-size:12px">还没有关联题目。导入题目时把「知识点」填成「'+esc(k.term)+'」即可自动关联。</div>')+
+    '<div class="btns"><button class="btn gho" onclick="toast(\'已加入备课\')">加入备课</button><button class="btn pri" onclick="goPick(\'bank\')">举一反三</button></div>';
 }
 function openKCard(term){curK=term;renderKCard();go('knowledge');}
 function editKType(term){
