@@ -189,6 +189,10 @@
 .editSheet label{display:block;font-size:11px;color:var(--ink2);margin:12px 0 5px}
 .editSheet input,.editSheet textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:13px;color:var(--ink);background:#fff;font-family:inherit;line-height:1.6}
 .editSheet textarea{min-height:88px;resize:vertical}
+.editSheet .fxbar{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.editSheet .fxbar .fk{min-width:34px;height:30px;padding:0 9px;border:1px solid var(--line);border-radius:9px;background:var(--purple-s);color:var(--purple);font-size:13px;display:flex;align-items:center;justify-content:center;cursor:pointer;user-select:none;font-family:inherit}
+.editSheet .fxbar .fk:active{background:var(--purple);color:#fff}
+.editSheet .fxbar .fk.ent{background:#FBE9EE;color:#B0546A;border-color:#F1CDD7}
 .editSheet .eprev{margin-top:5px;padding:9px 11px;background:var(--purple-s);border-radius:10px;font-size:12.5px;color:var(--ink);line-height:1.75;white-space:pre-wrap;word-break:break-word}
 .editSheet .eprev .lbl{display:block;font-size:10px;color:var(--purple);margin-bottom:3px}
 .editSheet .eprev .katex{font-size:1em}
@@ -243,7 +247,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.3</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.4</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -548,7 +552,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.3</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.4</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -824,13 +828,42 @@ function backToPick(){
 let tt;
 /* ===== 通用编辑弹层：题目 / 知识点 都能改 ===== */
 let _editState=null;
+/* ===== 编辑弹层内嵌的「计算器式」公式键盘：点按钮插公式，不用手打 LaTeX =====
+   [显示, 插入片段(□=可填占位), 备用, 说明] */
+const EF_KEYS=[
+  ['½','$\\frac{□}{□}$',0,'分数'],['√','$\\sqrt{□}$',0,'根号'],
+  ['x²','$x^{2}$',0,'平方'],['x₁','$x_{1}$',0,'下标'],
+  ['×','$\\times$',0,'乘'],['÷','$\\div$',0,'除'],
+  ['±','$\\pm$',0,'正负'],['≤','$\\le$',0,'小于等于'],['≥','$\\ge$',0,'大于等于'],
+  ['S快','$S_{快}$',0,'快者速度'],['S慢','$S_{慢}$',0,'慢者速度'],['S跑道','$S_{跑道}$',0,'跑道长'],
+  ['( )','$(□)$',0,'括号'],['fx','$□$',0,'公式框']
+];
+/* 文本框里按 Tab 跳到下一个 □ 占位，方便依次填分子/分母 */
+function fxTab(i,e){
+  const ta=document.getElementById('ef'+i);if(!ta)return;
+  const q=ta.value.indexOf('□',ta.selectionStart);
+  if(q>=0){e.preventDefault();ta.focus();ta.setSelectionRange(q,q+1);previewEf(i);}
+}
+function fxInsert(i,k){
+  const ta=document.getElementById('ef'+i);if(!ta)return;
+  let ins=EF_KEYS[k][1];
+  const s=ta.selectionStart,e=ta.selectionEnd;
+  /* 光标已在 $…$ 内时去掉外层 $，防止嵌套导致公式渲染失败 */
+  const dollars=(ta.value.slice(0,s).match(/\$/g)||[]).length;
+  if(dollars%2===1)ins=ins.replace(/^\$/,'').replace(/\$$/,'');
+  ta.value=ta.value.slice(0,s)+ins+ta.value.slice(e);
+  const q=ins.indexOf('□');
+  ta.focus();
+  if(q>=0)ta.setSelectionRange(s+q,s+q+1);else ta.setSelectionRange(s+ins.length,s+ins.length);
+  previewEf(i);
+}
 function openEditor(o){
   _editState=o;
   let ov=document.getElementById('editOv');
   if(!ov){ov=document.createElement('div');ov.id='editOv';ov.className='editOv';ov.innerHTML='<div class="editSheet" id="editSheet"></div>';document.body.appendChild(ov);}
   const sh=document.getElementById('editSheet');
   sh.innerHTML='<h3>'+esc(o.title)+'</h3><div class="ehint">'+esc(o.hint||'改完点保存，会自动存到这台手机')+'</div>'+
-    o.fields.map((f,i)=>'<label>'+esc(f.label)+'</label>'+(f.area?'<textarea id="ef'+i+'" oninput="previewEf('+i+')">'+esc(f.value)+'</textarea>':'<input id="ef'+i+'" value="'+esc(f.value)+'" oninput="previewEf('+i+')">')+(f.area?'<div class="eprev" id="epv'+i+'"></div>':'')).join('')+
+    o.fields.map((f,i)=>'<label>'+esc(f.label)+'</label>'+(f.area?'<textarea id="ef'+i+'" oninput="previewEf('+i+')" onkeydown="if(event.key===\'Tab\')fxTab('+i+',event)">'+esc(f.value)+'</textarea><div class="fxbar">'+EF_KEYS.map((k,ki)=>'<span class="fk'+(k[1].indexOf('S_')>=0?' ent':'')+'" title="'+esc(k[3])+'" onclick="fxInsert('+i+','+ki+')">'+esc(k[0])+'</span>').join('')+'</div>':'<input id="ef'+i+'" value="'+esc(f.value)+'" oninput="previewEf('+i+')">')+(f.area?'<div class="eprev" id="epv'+i+'"></div>':'')).join('')+
     '<div class="ebtns">'+(o.onDelete?'<button class="btn del" onclick="deleteFromEditor()">删除</button>':'')+'<button class="btn gho" onclick="closeEditor()">取消</button><button class="btn pri" onclick="saveEditor()">保存</button></div>';
   ov.classList.add('on');
   o.fields.forEach((f,i)=>{if(f.area)previewEf(i);});
@@ -855,7 +888,7 @@ function deleteFromEditor(){
 }
 function editQ(id){
   const q=qBank.find(x=>x.id===id);if(!q)return;
-  openEditor({title:'编辑题目',hint:'改中文即可，不用懂公式语言；蓝框里会实时显示公式长什么样，改坏了一眼能看到',
+  openEditor({title:'编辑题目',hint:'点下方紫色按钮插公式（½ √ x² S快…），蓝色的 □ 里填数字；蓝框实时看效果，不用手打公式',
     fields:[
       {label:'题干',value:q.stem||'',area:true},
       {label:'答案 / 解析',value:q.answer||'',area:true},
@@ -875,7 +908,7 @@ function openQ(id){go('bank');setTimeout(()=>editQ(id),120);}
 function editK(){
   const k=kBank.find(x=>x.term===curK)||kBank[0];if(!k)return;
   const oldTerm=k.term;
-  openEditor({title:'编辑知识点',hint:'名称、讲解、易错点都能改中文；蓝框里实时显示公式效果，不用自己写代码',
+  openEditor({title:'编辑知识点',hint:'讲解/易错点点紫色按钮插公式，□ 里填数字；蓝框实时看效果，不用手打代码',
     fields:[
       {label:'知识点名称',value:k.term||''},
       {label:'路径（用 › 分隔）',value:k.path||''},
