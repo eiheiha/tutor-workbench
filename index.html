@@ -247,7 +247,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.4</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.5</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -552,7 +552,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.4</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.5</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -838,32 +838,119 @@ const EF_KEYS=[
   ['S快','$S_{快}$',0,'快者速度'],['S慢','$S_{慢}$',0,'慢者速度'],['S跑道','$S_{跑道}$',0,'跑道长'],
   ['( )','$(□)$',0,'括号'],['fx','$□$',0,'公式框']
 ];
-/* 文本框里按 Tab 跳到下一个 □ 占位，方便依次填分子/分母 */
-function fxTab(i,e){
-  const ta=document.getElementById('ef'+i);if(!ta)return;
-  const q=ta.value.indexOf('□',ta.selectionStart);
-  if(q>=0){e.preventDefault();ta.focus();ta.setSelectionRange(q,q+1);previewEf(i);}
+/* ===== 所见即所得编辑：框里显示渲染好的公式，中文随便改，公式点开填数字 ===== */
+function fmtToWysiwyg(v,fi_){
+  fi_=fi_||0;
+  const s=String(v==null?'':v);
+  let out='',last=0,m;
+  const re=/(\$[^$]+\$)|(\\\([^)]*\\\))/g;
+  const nl=t=>t.replace(/\n/g,'<br>');
+  while((m=re.exec(s))!==null){
+    out+=nl(esc(s.slice(last,m.index)));
+    const seg=m[0];
+    const tex=(seg[0]==='$'?seg.slice(1,-1):seg.slice(2,-2)).trim();
+    out+='<span class="fxatom" contenteditable="false" data-fi="'+fi_+'" data-tex="'+escA(tex)+'" onclick="openFxPanel(this)">'+katexHTML(tex)+'</span>';
+    last=m.index+seg.length;
+  }
+  out+=nl(esc(s.slice(last)));
+  return out;
 }
-function fxInsert(i,k){
-  const ta=document.getElementById('ef'+i);if(!ta)return;
-  let ins=EF_KEYS[k][1];
-  const s=ta.selectionStart,e=ta.selectionEnd;
-  /* 光标已在 $…$ 内时去掉外层 $，防止嵌套导致公式渲染失败 */
-  const dollars=(ta.value.slice(0,s).match(/\$/g)||[]).length;
-  if(dollars%2===1)ins=ins.replace(/^\$/,'').replace(/\$$/,'');
-  ta.value=ta.value.slice(0,s)+ins+ta.value.slice(e);
-  const q=ins.indexOf('□');
-  ta.focus();
-  if(q>=0)ta.setSelectionRange(s+q,s+q+1);else ta.setSelectionRange(s+ins.length,s+ins.length);
-  previewEf(i);
+function wysiwygToFmt(el){
+  let out='';
+  const walk=n=>{
+    if(n.nodeType===3){out+=n.nodeValue;return;}
+    if(n.nodeType!==1)return;
+    if(n.tagName==='BR'){out+='\n';return;}
+    if(n.classList&&n.classList.contains('fxatom')){out+='$'+(n.getAttribute('data-tex')||'')+'$';return;}
+    if(n.tagName==='DIV'&&out&&!out.endsWith('\n'))out+='\n';
+    for(const c of n.childNodes)walk(c);
+  };
+  for(const c of el.childNodes)walk(c);
+  return out;
 }
+/* 把 LaTeX 拆成「固定片段 + 可填格子」，用户只填数字/下标，不碰命令 */
+function tokenizeTex(tex){
+  const toks=[];let last=0,m,nn=0,sn=0;
+  const pushFix=t=>{if(t)toks.push({fix:true,t});};
+  const re=/(\\[a-zA-Z]+)|(\d+(?:\.\d+)?)|([_^]\{[^}]*\})|(□)/g;
+  while((m=re.exec(tex))!==null){
+    pushFix(tex.slice(last,m.index));
+    if(m[1])pushFix(m[1]);
+    else if(m[2])toks.push({fix:false,label:'数字'+(++nn),t:m[2]});
+    else if(m[3]){pushFix(m[3].slice(0,2));toks.push({fix:false,label:(m[3][0]==='_'?'下标':'上标')+(++sn),t:m[3].slice(2,-1)});pushFix('}');}
+    else toks.push({fix:false,label:'待填',t:''});
+    last=m.index+m[0].length;
+  }
+  pushFix(tex.slice(last));
+  if(!toks.some(t=>!t.fix))toks.push({fix:false,label:'数字1',t:''});
+  return toks;
+}
+let _fxState=null; // {fi, atom}
+function openFxPanel(atomOrNull,tplTex){
+  const editing=!!atomOrNull && atomOrNull.classList.contains('fxatom');
+  const fi=editing?(atomOrNull.getAttribute('data-fi')||'0'):(openFxPanel.fi!=null?openFxPanel.fi:0);
+  const tex=editing?(atomOrNull.getAttribute('data-tex')||''):(tplTex||'$□$').replace(/^\$/,'').replace(/\$$/,'');
+  _fxState={fi,atom:editing?atomOrNull:null,tex};
+  let ov=document.getElementById('fxPanelOv');
+  if(!ov){ov=document.createElement('div');ov.id='fxPanelOv';ov.className='fxPanelOv';ov.innerHTML='<div class="fxPanel" id="fxPanel"></div>';document.body.appendChild(ov);}
+  const p=document.getElementById('fxPanel');
+  p.innerHTML='<h3>'+(editing?'修改公式':'插入公式')+'</h3><div class="psub">'+(editing?'点格子改数字，上面实时看效果':'选一个样子，再填格子里的数字')+'</div>'+
+    '<div class="pbig" id="fxPBig"></div>'+
+    '<div class="plabel">公式样子（点一下换成这种）</div><div class="tplgrid" id="fxPTpls"></div>'+
+    '<div class="plabel">填这里就行</div><div class="slots" id="fxPSlots"></div>'+
+    '<div class="pnobtn">上面的公式直接显示在题干里，不用你也写不出来那些符号。</div>'+
+    '<div class="pbtns">'+(editing?'<button class="btn rm" onclick="delFxAtom()">删掉公式</button>':'')+'<button class="btn gho" onclick="closeFxPanel()">取消</button><button class="btn pri" onclick="saveFxPanel()">确定</button></div>';
+  document.getElementById('fxPTpls').innerHTML=EF_KEYS.map((k,ki)=>'<span class="tp" onclick="pickFxTpl('+ki+')">'+esc(k[0])+'</span>').join('');
+  renderFxPanel();
+  ov.classList.add('on');
+}
+function renderFxPanel(){
+  if(!_fxState)return;
+  const toks=tokenizeTex(_fxState.tex);
+  const big=document.getElementById('fxPBig'),slots=document.getElementById('fxPSlots');
+  if(!big||!slots)return;
+  big.innerHTML=katexHTML(_fxState.tex);
+  const slotIdx=[];toks.forEach((t,i)=>{if(!t.fix)slotIdx.push(i);});
+  const rebuild=()=>toks.map((t,i)=>t.fix?t.t:(document.getElementById('fxt'+i)?.value||'')).join('');
+  slots.innerHTML=slotIdx.map(i=>'<div class="slotrow"><label>'+esc(toks[i].label)+'</label><input id="fxt'+i+'" value="'+escA(toks[i].t)+'" placeholder="填数字或文字" oninput="previewFxSlots()"></div>').join('')||'<div class="psub">这个公式不用填，直接确定即可</div>';
+  _fxState._rebuild=rebuild;
+}
+function previewFxSlots(){
+  if(!_fxState)return;
+  const tex=_fxState._rebuild();
+  document.getElementById('fxPBig').innerHTML=katexHTML(tex);
+}
+function pickFxTpl(k){
+  if(!_fxState)return;
+  _fxState.tex=EF_KEYS[k][1].replace(/^\$/,'').replace(/\$$/,'');
+  renderFxPanel();
+}
+function closeFxPanel(){const ov=document.getElementById('fxPanelOv');if(ov)ov.classList.remove('on');_fxState=null;}
+function saveFxPanel(){
+  if(!_fxState)return;
+  const fi=_fxState.fi,atom=_fxState.atom;
+  const tex=_fxState._rebuild().trim();
+  const html='<span class="fxatom" contenteditable="false" data-fi="'+fi+'" data-tex="'+escA(tex)+'" onclick="openFxPanel(this)">'+katexHTML(tex)+'</span>';
+  if(atom){atom.outerHTML=html;}
+  else{
+    const ed=document.getElementById('ef'+fi);
+    if(ed){ed.insertAdjacentHTML('beforeend',html);}
+  }
+  closeFxPanel();previewEf(fi);
+}
+function delFxAtom(){
+  if(!_fxState||!_fxState.atom)return;
+  _fxState.atom.remove();closeFxPanel();
+}
+function fxInsert(i,k){openFxPanel.fi=i;openFxPanel(null,EF_KEYS[k][1]);}
 function openEditor(o){
   _editState=o;
   let ov=document.getElementById('editOv');
   if(!ov){ov=document.createElement('div');ov.id='editOv';ov.className='editOv';ov.innerHTML='<div class="editSheet" id="editSheet"></div>';document.body.appendChild(ov);}
   const sh=document.getElementById('editSheet');
   sh.innerHTML='<h3>'+esc(o.title)+'</h3><div class="ehint">'+esc(o.hint||'改完点保存，会自动存到这台手机')+'</div>'+
-    o.fields.map((f,i)=>'<label>'+esc(f.label)+'</label>'+(f.area?'<textarea id="ef'+i+'" oninput="previewEf('+i+')" onkeydown="if(event.key===\'Tab\')fxTab('+i+',event)">'+esc(f.value)+'</textarea><div class="fxbar">'+EF_KEYS.map((k,ki)=>'<span class="fk'+(k[1].indexOf('S_')>=0?' ent':'')+'" title="'+esc(k[3])+'" onclick="fxInsert('+i+','+ki+')">'+esc(k[0])+'</span>').join('')+'</div>':'<input id="ef'+i+'" value="'+esc(f.value)+'" oninput="previewEf('+i+')">')+(f.area?'<div class="eprev" id="epv'+i+'"></div>':'')).join('')+
+    o.fields.map((f,i)=>'<label>'+esc(f.label)+'</label>'+(f.area?'<div class="wysiwyg" id="ef'+i+'" contenteditable="true" data-ph="直接打字改内容；点公式改数字" oninput="previewEf('+i+')">'+fmtToWysiwyg(f.value,i)+'</div>'+
+      '<div class="fxbar">'+EF_KEYS.map((k,ki)=>'<span class="fk'+(k[1].indexOf('S_')>=0?' ent':'')+'" title="'+esc(k[3])+'" onclick="fxInsert('+i+','+ki+')">'+esc(k[0])+'</span>').join('')+'</div>':'<input id="ef'+i+'" value="'+esc(f.value)+'" oninput="previewEf('+i+')">')+(f.area?'<div class="eprev" id="epv'+i+'"></div>':'')).join('')+
     '<div class="ebtns">'+(o.onDelete?'<button class="btn del" onclick="deleteFromEditor()">删除</button>':'')+'<button class="btn gho" onclick="closeEditor()">取消</button><button class="btn pri" onclick="saveEditor()">保存</button></div>';
   ov.classList.add('on');
   o.fields.forEach((f,i)=>{if(f.area)previewEf(i);});
@@ -871,13 +958,13 @@ function openEditor(o){
 function previewEf(i){
   const src=document.getElementById('ef'+i),pv=document.getElementById('epv'+i);
   if(!src||!pv)return;
-  const v=src.value.trim();
-  pv.innerHTML=v?'<span class="lbl">↑ 上面的内容会显示成这样：</span>'+fmtText(v):'<span class="lbl">↑ 在上方输入，这里实时显示效果</span>';
+  const v=wysiwygToFmt(src).trim();
+  pv.innerHTML=v?'<span class="lbl">↑ 保存后显示成这样：</span>'+fmtText(v):'<span class="lbl">↑ 在上方打字，这里是最终效果</span>';
 }
 function closeEditor(){const ov=document.getElementById('editOv');if(ov)ov.classList.remove('on');_editState=null;}
 function saveEditor(){
   if(!_editState)return;
-  const vals=_editState.fields.map((f,i)=>{const e=document.getElementById('ef'+i);return e?e.value:'';});
+  const vals=_editState.fields.map((f,i)=>{const e=document.getElementById('ef'+i);return e?(e.classList.contains('wysiwyg')?wysiwygToFmt(e):e.value):'';});
   try{_editState.onSave(vals);}catch(e){toast('保存失败：'+String(e.message).slice(0,40));return;}
   closeEditor();persistNow();toast('已保存');
 }
@@ -888,7 +975,7 @@ function deleteFromEditor(){
 }
 function editQ(id){
   const q=qBank.find(x=>x.id===id);if(!q)return;
-  openEditor({title:'编辑题目',hint:'点下方紫色按钮插公式（½ √ x² S快…），蓝色的 □ 里填数字；蓝框实时看效果，不用手打公式',
+  openEditor({title:'编辑题目',hint:'框里显示的就是最终样子：中文直接打字改；点公式弹出格子填数字；点紫色按钮加公式',
     fields:[
       {label:'题干',value:q.stem||'',area:true},
       {label:'答案 / 解析',value:q.answer||'',area:true},
@@ -908,7 +995,7 @@ function openQ(id){go('bank');setTimeout(()=>editQ(id),120);}
 function editK(){
   const k=kBank.find(x=>x.term===curK)||kBank[0];if(!k)return;
   const oldTerm=k.term;
-  openEditor({title:'编辑知识点',hint:'讲解/易错点点紫色按钮插公式，□ 里填数字；蓝框实时看效果，不用手打代码',
+  openEditor({title:'编辑知识点',hint:'框里直接改中文；点公式改数字；点紫色按钮加公式，不用打任何符号',
     fields:[
       {label:'知识点名称',value:k.term||''},
       {label:'路径（用 › 分隔）',value:k.path||''},

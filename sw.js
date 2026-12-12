@@ -1,4 +1,4 @@
-var CACHE='tutor-workbench-v7-4';
+var CACHE='tutor-workbench-v7-5';
 var ASSETS=[
   './','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png',
   'https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css',
