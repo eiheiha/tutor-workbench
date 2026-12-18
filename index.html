@@ -283,7 +283,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.6</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.7</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -590,7 +590,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.6</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.7</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -817,7 +817,16 @@ function normalizeBanks(){
     if(!q.role)q.role='练习';
     if(!q.type)q.type=guessQType(q.stem);
   });
-  kBank.forEach(k=>{if(!k.type)k.type=guessQType(k.term);});
+  kBank.forEach(k=>{
+    if(!k.type)k.type=guessQType(k.term);
+    // 教材蒸馏数据补全：从 book/chapter 推导 学科/年级/path/难度（老存档兼容）
+    if(!k.difficulty)k.difficulty=k.diff||'基础';
+    if(typeof k.tags==='string')k.tags=k.tags.split(/[、,，]/).filter(Boolean);
+    if(!Array.isArray(k.tags))k.tags=[];
+    if(!k.subject)k.subject=(/英语/.test(k.book||'')?'英语':'数学');
+    if(!k.grade)k.grade=(/九/.test(k.book||'')?'9 年级':/八/.test(k.book||'')?'8 年级':/七/.test(k.book||'')?'7 年级':'7 年级');
+    if(!k.path)k.path=k.subject+' › '+(k.chapter||'教材')+(k.section?' › '+k.section:'');
+  });
 }
 
 /* 导入需求（默认上次填写） */
@@ -2039,16 +2048,41 @@ function renderKBank(){
   if(vbox)vbox.innerHTML=kbViews.map(v=>'<span class="qtag" onclick="applyKbView(\''+String(v.name).replace(/'/g,"\\'")+'\')">'+v.name+'</span>').join('');
   const list=kBank.filter(hitKb);
   const cnt=document.getElementById('kbCount');if(cnt)cnt.textContent='· '+list.length+' / '+kBank.length+' 个';
-  const lh=k=>'<div class="leaf" onclick="openKCard(\''+k.term+'\')"><span class="body">'+k.term+
+  const lh=k=>'<div class="leaf" onclick="openKCard(\''+k.term+'\')"><span class="body">'+(k.no?('<b>'+esc(k.no)+'</b> '):'')+esc(k.term)+(k.section?' <span style="color:var(--ink2);font-size:11px">'+esc(k.section)+'</span>':'')+
     ' <span class="qtag h" onclick="event.stopPropagation();editKType(\''+k.term+'\')">'+k.type+'</span>'+
     ' <span class="qtag d" onclick="event.stopPropagation();cycleKDiff(\''+k.term+'\')">'+k.difficulty+'</span>'+
     ' <span class="qtag f" onclick="event.stopPropagation();editKFreq(\''+k.term+'\')">考频 '+k.freq+'</span>'+
     (k.tags||[]).map(t=>' <span class="qtag">'+t+'</span>').join('')+'</span>'+
     '<span class="tag v">关联题 '+k.count+'</span></div>';
-  const groups={};list.forEach(k=>{const subj=(k.path||k.subject).split(' › ')[0]||k.subject;(groups[subj]=groups[subj]||[]).push(k);});
-  const tree=document.getElementById('kbTree');if(!tree)return;
-  tree.innerHTML=Object.keys(groups).map((subj,i)=>'<div class="folder" onclick="fold(\'kf'+i+'\')"><span class="ar">▾</span><span>'+subj+'</span><span class="cnt">'+groups[subj].length+' 个知识点</span></div><div id="kf'+i+'">'+groups[subj].map(lh).join('')+'</div>').join('')||
-    '<div class="card" style="text-align:center;color:var(--ink2);font-size:12px">没有符合条件的知识点，放宽筛选试试</div>';
+  // 层级：学科/书 › 章 › 节 › 知识点（教材蒸馏数据带 book/chapter/section/no）
+  const ktree={};
+  list.forEach(function(k){
+    const pp=String(k.path||k.subject||'教材').split(' › ').filter(Boolean);
+    const l1=pp[0]||k.subject||'教材';
+    const l2=k.chapter||pp[1]||'';
+    const l3=k.section||pp[2]||'';
+    ktree[l1]=ktree[l1]||{};ktree[l1][l2]=ktree[l1][l2]||{};ktree[l1][l2][l3]=ktree[l1][l2][l3]||[];
+    ktree[l1][l2][l3].push(k);
+  });
+  const treeBox=document.getElementById('kbTree');if(!treeBox)return;
+  let kfi=0, th='';
+  Object.keys(ktree).forEach(function(l1){
+    const A='kf'+(kfi++);
+    const cnt1=Object.keys(ktree[l1]).reduce((a,c)=>a+Object.keys(ktree[l1][c]).reduce((b,s)=>b+ktree[l1][c][s].length,0),0);
+    th+='<div class="folder lv1" onclick="fold(\''+A+'\')"><span class="ar">▾</span><span>'+esc(l1)+'</span><span class="cnt">'+cnt1+' 个知识点</span></div><div id="'+A+'">';
+    Object.keys(ktree[l1]).forEach(function(l2){
+      const cnt2=Object.keys(ktree[l1][l2]).reduce((b,s)=>b+ktree[l1][l2][s].length,0);
+      if(l2){const B='kf'+(kfi++);th+='<div class="folder lv2" onclick="fold(\''+B+'\')"><span class="ar">▾</span><span>'+esc(l2)+'</span><span class="cnt">'+cnt2+'</span></div><div id="'+B+'">';}
+      Object.keys(ktree[l1][l2]).forEach(function(l3){
+        const arr=ktree[l1][l2][l3];
+        if(l3)th+='<div class="folder lv3"><span class="ar">·</span><span>'+esc(l3)+'</span><span class="cnt">'+arr.length+'</span></div>';
+        th+=arr.map(lh).join('');
+      });
+      if(l2)th+='</div>';
+    });
+    th+='</div>';
+  });
+  treeBox.innerHTML=th||'<div class="card" style="text-align:center;color:var(--ink2);font-size:12px">没有符合条件的知识点，放宽筛选试试</div>';
 }
 
 /* ===BOOK_SEED_START=== */
@@ -2120,6 +2154,13 @@ function injectBookData(){
     (set.knowledge||[]).forEach(function(k){
       const o=Object.assign({},k);
       if(!('on' in o))o.on=true;
+      o.book=o.book||set.book; o.chapter=o.chapter||set.chapter;
+      if(!o.difficulty)o.difficulty=o.diff||'基础';
+      if(typeof o.tags==='string')o.tags=o.tags.split(/[、,，]/).filter(Boolean);
+      if(!Array.isArray(o.tags))o.tags=[];
+      if(!o.subject)o.subject=(/英语/.test(o.book||'')?'英语':'数学');
+      if(!o.grade)o.grade=(/九/.test(o.book||'')?'9 年级':/八/.test(o.book||'')?'8 年级':/七/.test(o.book||'')?'7 年级':'7 年级');
+      if(!o.path)o.path=o.subject+' › '+(o.chapter||'教材')+(o.section?' › '+o.section:'');
       if(!kBank.some(x=>x.id===o.id||x.term===o.term)){kBank.push(o);added++;}
     });
     (set.questions||[]).forEach(function(q){
