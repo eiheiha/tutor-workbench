@@ -283,7 +283,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.8</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.9</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -590,7 +590,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.8</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.9</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -812,6 +812,15 @@ function guardFilters(){
 /* 兼容旧备份：旧版 type 存的是例题/练习，迁到 role，type 重新推断 */
 function normalizeBanks(){
   guardFilters();
+  /* 权威教材索引：老存档 flag 已打但字段不全时，从 BOOK_SEED 回填 book/chapter/section。
+     覆盖 section / term / id 三种键，保证任意版本存档都能恢复 教材›章›节 层级。 */
+  let seedBySec={},seedByTerm={},seedById={};
+  if(typeof BOOK_SEED!=='undefined'&&BOOK_SEED){
+    (Array.isArray(BOOK_SEED)?BOOK_SEED:[BOOK_SEED]).forEach(function(set){
+      (set.knowledge||[]).forEach(function(k){if(k.section)seedBySec[k.section]=set;if(k.term)seedByTerm[k.term]=set;});
+      (set.questions||[]).forEach(function(q){if(q.id)seedById[q.id]=set;if(q.section)seedBySec[q.section]=set;});
+    });
+  }
   qBank.forEach(q=>{
     if(ROLES.indexOf(q.type)>=0){if(!q.role)q.role=q.type;q.type=guessQType(q.stem);}
     if(!q.role)q.role='练习';
@@ -819,6 +828,8 @@ function normalizeBanks(){
   });
   kBank.forEach(k=>{
     if(!k.type)k.type=guessQType(k.term);
+    // 老存档回填：知识点缺 book/chapter 时，从权威索引找回（关键：不然后续题库补 book 也无源头）
+    if(!k.book){const s=seedByTerm[k.term]||seedBySec[k.section];if(s){k.book=s.book;k.chapter=k.chapter||s.chapter;}}
     // 教材蒸馏数据补全：从 book/chapter 推导 学科/年级/path/难度（老存档兼容）
     if(!k.difficulty)k.difficulty=k.diff||'基础';
     if(typeof k.tags==='string')k.tags=k.tags.split(/[、,，]/).filter(Boolean);
@@ -829,8 +840,10 @@ function normalizeBanks(){
   });
   qBank.forEach(function(q){
     if(!q.book||!q.chapter){
-      const k=kBank.find(x=>x.section&&q.section&&x.section===q.section);
-      if(k){q.book=q.book||k.book;q.chapter=q.chapter||k.chapter;}
+      // 优先用 id 精确命中，其次 section；两者都从权威 BOOK_SEED 反查，最后才退回知识点
+      const s=seedById[q.id]||seedBySec[q.section];
+      if(s){q.book=q.book||s.book;q.chapter=q.chapter||s.chapter;}
+      else{const k=kBank.find(x=>x.section&&q.section&&x.section===q.section);if(k){q.book=q.book||k.book;q.chapter=q.chapter||k.chapter;}}
     }
     if(!q.book)q.book='自建题库';
   });
@@ -1088,7 +1101,14 @@ function toast(msg){const el=document.getElementById('toast');el.textContent=msg
 function tick(el){el.classList.toggle('on');el.textContent=el.classList.contains('on')?'✓':'';}
 function chip(el){const b=el.parentElement;b.querySelectorAll('.chip').forEach(c=>c.classList.remove('on'));el.classList.add('on');}
 function fold(id){const e=document.getElementById(id);const on=e.style.display!=='none';e.style.display=on?'none':'block';const a=e.previousElementSibling.querySelector('.ar');if(a)a.textContent=on?'▸':'▾';}
-function remember(){toast('已记住上次作业 5 题，下次可直接勾选');}
+function remember(){
+  const sel=qBank.filter(q=>q.on!==false);
+  if(!sel.length){toast('题库里还没勾选题目');return;}
+  sel.forEach(q=>q.hwWrong=true);
+  persistNow();renderHome();
+  toast('已把勾选的 '+sel.length+' 题记为作业错题');
+}
+function toggleHWWrong(id){const q=qBank.find(x=>x.id===id);if(!q)return;q.hwWrong=!q.hwWrong;persistNow();if(typeof renderBank==='function')renderBank();toast(q.hwWrong?'已标为作业错题，首页可见':'已取消作业错题标记');}
 
 /* 学生 */
 function cycleStudent(){
@@ -1587,10 +1607,10 @@ function setSrc(s){impTags.src=s;renderNeed();}
 function renderHome(){
   const box=document.getElementById('homeWrongList');
   if(box){
-    const qs=(qBank||[]).filter(q=>q.on!==false);
+    const qs=(qBank||[]).filter(q=>q.hwWrong===true);
     box.innerHTML=qs.length
       ? qs.map(q=>'<div class="card" onclick="openQ(\''+escA(q.id)+'\')" style="cursor:pointer"><div class="row"><div class="q">'+fmtText(q.stem)+'</div><div class="ck'+(q.done?' on':'')+'" onclick="event.stopPropagation();tick(this)">'+(q.done?'✓':'')+'</div></div><div class="sub" style="margin-top:4px"><span class="src">'+esc(q.source||'题库')+'</span><span class="qedit">✎ 点开可改</span></div></div>').join('')
-      : '<div class="card"><div class="sub">暂无错题。可在题库勾选，或从电脑端录入题库导入。</div></div>';
+      : '<div class="card"><div class="sub">这里是「上次作业错题」。去题库给讲错的题点一下「作业错题」标记，就会汇总到这里；没有标记就保持空白。</div></div>';
   }
   const stBox=document.getElementById('homeSteps');
   if(stBox){
@@ -2003,6 +2023,7 @@ function qcardHTML(q,idx){
       '<span class="qtag d" onclick="cycleQDiff(\''+q.id+'\')">'+esc(q.difficulty)+'</span>'+
       '<span class="qtag f" onclick="editQFreq(\''+q.id+'\')">'+esc(q.freq)+'</span>'+
       '<span class="sub">'+esc(q.source||'')+'</span>'+
+      '<span class="qtag '+(q.hwWrong?'h':'')+'" style="cursor:pointer" onclick="toggleHWWrong(\''+q.id+'\')" title="标记/取消作业错题">'+(q.hwWrong?'★作业错题':'☆作业错题')+'</span>'+
       '<span class="qedit" onclick="editQ(\''+q.id+'\')">✎ 编辑</span>'+
     '</div>'+
     (q.answer?'<div class="ansblk" onclick="editQ(\''+q.id+'\')"><b>答案 / 解析：</b><br>'+fmtText(q.answer)+'</div>':'<div class="ansblk" style="color:var(--purple)" onclick="editQ(\''+q.id+'\')">＋ 点这里补答案</div>')+
