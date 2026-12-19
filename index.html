@@ -283,7 +283,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v7.9</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v8.0</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -458,6 +458,8 @@
             <div class="metarow"><span class="sub">年级</span><span class="mv" id="mGrade" onclick="cycleMeta('grade')">7 年级 ›</span></div>
             <div class="metarow"><span class="sub">科目</span><span class="mv" id="mSubject" onclick="cycleMeta('subject')">数学 ›</span></div>
             <div class="metarow"><span class="sub">教材版本</span><span class="mv" id="mBook" onclick="cycleMeta('book')">浙教版 ›</span></div>
+            <div class="metarow"><span class="sub">归入教材</span><span class="mv" id="mTextbook" onclick="cycleMeta('textbook')">自建题库 ›</span></div>
+            <div class="metarow"><span class="sub">章 / 节（可选）</span><span style="display:flex;gap:6px"><input class="f" id="impChapter" placeholder="如 第1章 有理数" style="width:118px" oninput="state.chapter=this.value"><input class="f" id="impSection" placeholder="如 1.1" style="width:74px" oninput="state.section=this.value"></span></div>
           </div>
           <div class="card">
             <div class="title" style="margin-bottom:6px;font-size:13px">③ 具体内容（讲哪块 / 哪几页）</div>
@@ -590,7 +592,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v7.9</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v8.0</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -849,11 +851,46 @@ function normalizeBanks(){
   });
 }
 
+
+/* 强制自愈：每次渲染前用 BOOK_SEED 权威数据补全 book/chapter/section，兼容任意旧存档。
+   匹配键多重兜底：id > term > section > stem前16字。不改动用户个性化字段(hwWrong/on/difficulty等)。 */
+function healBookFields(){
+  if(typeof BOOK_SEED==='undefined'||!BOOK_SEED)return;
+  const sets=Array.isArray(BOOK_SEED)?BOOK_SEED:[BOOK_SEED];
+  const byId={},byTerm={},bySec={},byStem={};
+  sets.forEach(function(set){
+    (set.knowledge||[]).forEach(function(k){
+      if(k.id)byId[k.id]=set; if(k.term)byTerm[k.term]=set; if(k.section)bySec[k.section]=set;
+    });
+    (set.questions||[]).forEach(function(q){
+      if(q.id)byId[q.id]=set; if(q.section)bySec[q.section]=set;
+      if(q.stem)byStem[String(q.stem).replace(/\s/g,'').slice(0,16)]=set;
+    });
+  });
+  const isTextbook=function(b){return b&&String(b).indexOf('教材全解')>=0;};
+  (kBank||[]).forEach(function(k){
+    if(isTextbook(k.book)&&k.chapter)return; // 已完好
+    const s=byId[k.id]||byTerm[k.term]||bySec[k.section];
+    if(s){k.book=k.book||s.book;k.chapter=k.chapter||s.chapter;}
+  });
+  (qBank||[]).forEach(function(q){
+    if(isTextbook(q.book)&&q.chapter)return;
+    const key=q.stem?String(q.stem).replace(/\s/g,'').slice(0,16):'';
+    const s=byId[q.id]||bySec[q.section]||byStem[key];
+    if(s){q.book=q.book||s.book;q.chapter=q.chapter||s.chapter;}
+  });
+}
+/* 诊断：教材归类统计 */
+function bookHealStat(){
+  const t=(qBank||[]).filter(function(q){return q.book&&String(q.book).indexOf('教材全解')>=0;}).length;
+  return t+'/'+(qBank||[]).length;
+}
+
 /* 导入需求（默认上次填写） */
-const meta={grade:'7 年级',subject:'数学',book:'浙教版'};
-const metaOpts={grade:['7 年级','8 年级','9 年级','高一','高二','高三'],subject:['数学','英语','物理','化学','语文'],book:['浙教版','人教A版','北师大版','外研版','苏教版']};
+const meta={grade:'7 年级',subject:'数学',book:'浙教版',textbook:'自建题库'};
+const metaOpts={grade:['7 年级','8 年级','9 年级','高一','高二','高三'],subject:['数学','英语','物理','化学','语文'],book:['浙教版','人教A版','北师大版','外研版','苏教版'],textbook:['自建题库', '中学教材全解·浙教版七上', '中学教材全解·浙教版七下']};
 const impTags={types:['知识点','例题'],src:'讲义'};
-const state={content:'',flowExtra:'',jsonText:'',needStudent:'',currentImpPrompt:''};
+const state={content:'',flowExtra:'',jsonText:'',needStudent:'',currentImpPrompt:'',chapter:'',section:''};
 const srcTypes=['手写笔记','讲义','练习册','书籍教材','作业'];
 const selSrcTypes=['手写笔记'];
 let impStep=1,paperMode='flow',pickFrom=null,pickScroll=0,pickAnchor=null;
@@ -1493,7 +1530,7 @@ function parseImpJson(){
     const term=x.term||x.title||('知识点'+(i+1));
     const tags=Array.isArray(x.tags)?x.tags.map(String):(typeof x.tags==='string'?x.tags.split(/[、,，]/).filter(Boolean):[]);
     const path=Array.isArray(x.path)?x.path.join(' › '):String(x.path||term);
-    const raw={term,subject:String(x.subject||meta.subject),grade:String(x.grade||meta.grade),book:String(x.book||x.textbook||meta.book),
+    const raw={term,subject:String(x.subject||meta.subject),grade:String(x.grade||meta.grade),book:String(x.book||x.textbook||(meta.textbook!=='自建题库'?meta.textbook:meta.book)),chapter:String(x.chapter||state.chapter||''),
       path,content:String(x.content||''),pitfall:String(x.pitfall||''),tags,
       type:normEnum(x.type,Q_TYPES,guessQType(term)),difficulty:normEnum(x.difficulty,LEVELS,'基础'),freq:normEnum(x.freq,FREQ,'中频'),
       no:String(x.no||''),section:String(x.section||''),page:String(x.page||''),
@@ -1507,9 +1544,10 @@ function parseImpJson(){
     if(!kn&&Array.isArray(x.knowledgeIds))kn=x.knowledgeIds.map(id=>id2term[String(id)]||String(id)).join('、');
     if(!kn&&K.length)kn=(K[0].term||K[0].title||'未分类');
     const raw={stem,answer:String(x.answer==null?'':x.answer),subject:String(x.subject||meta.subject),grade:String(x.grade||meta.grade),
+      book:String(x.book||x.textbook||(meta.textbook!=='自建题库'?meta.textbook:'自建题库')),chapter:String(x.chapter||state.chapter||''),section:String(x.section||state.section||''),
       knowledge:kn||'未分类',type:normEnum(x.type,Q_TYPES,guessQType(stem)),role:normEnum(x.role,ROLES,'练习'),
       difficulty:normEnum(x.difficulty,LEVELS,'基础'),freq:normEnum(x.freq,FREQ,'中频'),source:String(x.source||impTags.src),
-      section:String(x.section||''),knowNo:String(x.knowNo||''),block:String(x.block||''),qtype:String(x.qtype||''),exNo:String(x.exNo||''),
+      knowNo:String(x.knowNo||''),block:String(x.block||''),qtype:String(x.qtype||''),exNo:String(x.exNo||''),
       method:String(x.method||''),fyysNo:String(x.fyysNo||''),kind:String(x.kind||''),knowledgeIds:Array.isArray(x.knowledgeIds)?x.knowledgeIds:[]};
     const warn=/模糊|待定/.test(stem+raw.answer)?'[模糊/待定] 请核对':'';
     return {id:String(x.id||('q'+stamp+'_'+i)),title:stem,
@@ -1560,10 +1598,10 @@ function savePv(kind){
       const r=x._raw||{},term=x.title||r.term;
       if(kBank.some(k=>k.term===term)){dup++;return;}
       const cnt=qBank.filter(q=>q.knowledge===term).length;
-      kBank.push({term,id:r.id||('k'+Date.now()+Math.random().toString(36).slice(2,6)),subject:r.subject||meta.subject,grade:r.grade||meta.grade,book:r.book||meta.book,
+      kBank.push({term,id:r.id||('k'+Date.now()+Math.random().toString(36).slice(2,6)),subject:r.subject||meta.subject,grade:r.grade||meta.grade,book:r.book||meta.book,chapter:r.chapter||'',
         path:r.path||term,content:r.content||'',pitfall:r.pitfall||'',tags:Array.isArray(r.tags)?r.tags:[],
         type:r.type||guessQType(term),difficulty:r.difficulty||'基础',freq:r.freq||'中频',count:cnt,
-        no:r.no||'',section:r.section||'',page:r.page||'',parts:r.parts||[],qids:r.qids||[]});
+        no:r.no||'',section:r.section||state.section||'',page:r.page||'',parts:r.parts||[],qids:r.qids||[]});
       added++;
     });
     renderKBank();renderKCard();
@@ -1572,7 +1610,7 @@ function savePv(kind){
       const r=x._raw||{},stem=x.title||r.stem;
       if(qBank.some(q=>q.stem===stem)){dup++;return;}
       qBank.push({id:x.id||r.id||('q'+Date.now()+Math.random().toString(36).slice(2,6)),stem,answer:r.answer||'',
-        subject:r.subject||meta.subject,grade:r.grade||meta.grade,knowledge:r.knowledge||'未分类',
+        subject:r.subject||meta.subject,grade:r.grade||meta.grade,knowledge:r.knowledge||'未分类',book:r.book||'自建题库',chapter:r.chapter||'',
         type:r.type||guessQType(stem),role:r.role||'练习',difficulty:r.difficulty||'基础',freq:r.freq||'中频',
         source:r.source||impTags.src,on:true,
         section:r.section||'',knowNo:r.knowNo||'',block:r.block||'',qtype:r.qtype||'',exNo:r.exNo||'',
@@ -1624,7 +1662,7 @@ function renderHome(){
 }
 function renderNeed(){
   const set=(id,v)=>{const e=document.getElementById(id);if(e)e.textContent=v;};
-  set('mGrade',meta.grade+' ›');set('mSubject',meta.subject+' ›');set('mBook',meta.book+' ›');
+  set('mGrade',meta.grade+' ›');set('mSubject',meta.subject+' ›');set('mBook',meta.book+' ›');set('mTextbook',meta.textbook+' ›');var ic=document.getElementById('impChapter'),is=document.getElementById('impSection');if(ic)ic.value=state.chapter||'';if(is)is.value=state.section||'';
   set('needSummary',meta.grade+' · '+meta.subject+' · '+meta.book+' / 内容：'+(state.content||'未填'));
   set('pvMeta1',meta.grade+'·'+meta.subject+'·'+meta.book+' / 函数 › 二次函数');
   set('pvMeta2',meta.grade+'·'+meta.subject+'·'+meta.book+' / 标签：单调性·定义法');
@@ -1983,9 +2021,10 @@ function filteredQ(){
   });
 }
 function renderBank(){
+  healBookFields();
   renderBankFilters();
   const list=filteredQ();
-  document.getElementById('bankCount').textContent='· '+list.length+' / '+qBank.length+' 道';
+  document.getElementById('bankCount').textContent='· '+list.length+' / '+qBank.length+' 道 · 教材归类 '+bookHealStat();
   if(!list.length){document.getElementById('bankList').innerHTML='<div class="card" style="text-align:center;color:var(--ink2);font-size:12px">没有符合条件的题，放宽筛选试试</div>';return;}
   const qtree={};
   list.forEach(function(q){
@@ -2085,6 +2124,7 @@ function applyKbView(name){
   assignObj(kbFilter,clone(v.filter));const s=document.getElementById('kbSearch');if(s)s.value=kbFilter.kw||'';renderKBank();toast('已套用视图「'+name+'」');
 }
 function renderKBank(){
+  healBookFields();
   const box=document.getElementById('kbFilters');if(!box)return;
   box.innerHTML=Object.keys(KB_DIMS).map(function(d){
     return filterGroup('kb',d,KB_DIMS[d],kbValues(d),kbFilter[d]);
@@ -2100,7 +2140,7 @@ function renderKBank(){
   const vbox=document.getElementById('kbViews');
   if(vbox)vbox.innerHTML=kbViews.map(v=>'<span class="qtag" onclick="applyKbView(\''+String(v.name).replace(/'/g,"\\'")+'\')">'+v.name+'</span>').join('');
   const list=kBank.filter(hitKb);
-  const cnt=document.getElementById('kbCount');if(cnt)cnt.textContent='· '+list.length+' / '+kBank.length+' 个';
+  const cnt=document.getElementById('kbCount');if(cnt){const tb=kBank.filter(function(k){return k.book&&String(k.book).indexOf('教材全解')>=0;}).length;cnt.textContent='· '+list.length+' / '+kBank.length+' 个 · 教材归类 '+tb+'/'+kBank.length;}
   const lh=k=>'<div class="leaf" onclick="openKCard(\''+k.term+'\')"><span class="body">'+(k.no?('<b>'+esc(k.no)+'</b> '):'')+esc(k.term)+(k.section?' <span style="color:var(--ink2);font-size:11px">'+esc(k.section)+'</span>':'')+
     ' <span class="qtag h" onclick="event.stopPropagation();editKType(\''+k.term+'\')">'+k.type+'</span>'+
     ' <span class="qtag d" onclick="event.stopPropagation();cycleKDiff(\''+k.term+'\')">'+k.difficulty+'</span>'+
