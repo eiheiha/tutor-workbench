@@ -262,6 +262,8 @@
     .phone{width:100vw;height:100vh;height:100dvh;border:none;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
     .notch,.status{display:none}
   }
+.mvpick{width:18px;height:18px;border:1px solid var(--line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--purple);cursor:pointer;flex:0 0 auto;background:rgba(255,255,255,.7)}
+.mvpick.on{background:var(--purple);color:#fff;border-color:var(--purple)}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#F0B9C6">
@@ -283,7 +285,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v8.0</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v8.1</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -373,7 +375,15 @@
           <div id="bankFilters"></div>
           <div id="bankSelected" style="margin-top:7px"></div>
         </div>
-        <div class="lh"><span class="title">题目列表 <span class="sub" id="bankCount"></span></span><span class="sub">点标签可改题型/用途/难度/考频</span></div>
+        <div class="lh"><span class="title">题目列表 <span class="sub" id="bankCount"></span></span><span class="sub" style="cursor:pointer;color:var(--purple)" onclick="toggleBankMove()">批量转移 ›</span></div>
+        <div id="bankMovePanel" style="display:none;margin:0 20px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.78)">
+          <div class="row" style="justify-content:space-between"><span class="title" style="font-size:13px">批量转移分组</span><span class="sub" style="cursor:pointer" onclick="toggleBankMove()">收起</span></div>
+          <div class="sub" style="margin-top:6px">先勾题，再选目标；只改归类，不改题干 / 答案 / 错题标记。</div>
+          <div class="metarow"><span class="sub">教材</span><select class="f" id="mvTextbook" style="flex:1"></select></div>
+          <div class="metarow"><span class="sub">章</span><input class="f" id="mvChapter" placeholder="如 第1章 有理数" style="flex:1"></div>
+          <div class="metarow"><span class="sub">节</span><input class="f" id="mvSection" placeholder="如 1.1 从自然数到有理数" style="flex:1"></div>
+          <div class="btns" style="margin-top:8px"><button class="btn gho" onclick="selectAllFiltered()">全选当前筛选</button><button class="btn gho" onclick="clearBankMoveSel()">清空勾选</button><button class="btn pri" onclick="applyBankMove()">转移选中 <span id="mvCount">0</span> 题</button></div>
+        </div>
         <div id="bankList"></div>
         <div class="btns"><button class="btn gho" onclick="openFyys()">举一反三 · 变式题</button><button class="btn pri" onclick="openPaper('smart')">智能组卷 ›</button></div>
       </div>
@@ -592,7 +602,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v8.0</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v8.1</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -868,16 +878,25 @@ function healBookFields(){
     });
   });
   const isTextbook=function(b){return b&&String(b).indexOf('教材全解')>=0;};
+  const isSelf=function(b){return !b||String(b)==='自建题库';};
   (kBank||[]).forEach(function(k){
+    if(k.groupManual)return;
     if(isTextbook(k.book)&&k.chapter)return; // 已完好
     const s=byId[k.id]||byTerm[k.term]||bySec[k.section];
-    if(s){k.book=k.book||s.book;k.chapter=k.chapter||s.chapter;}
+    if(s){
+      if(isSelf(k.book))k.book=s.book;
+      if(!k.chapter)k.chapter=s.chapter;
+    }
   });
   (qBank||[]).forEach(function(q){
+    if(q.groupManual)return; // 用户手动转移过，尊重手动分组
     if(isTextbook(q.book)&&q.chapter)return;
     const key=q.stem?String(q.stem).replace(/\s/g,'').slice(0,16):'';
     const s=byId[q.id]||bySec[q.section]||byStem[key];
-    if(s){q.book=q.book||s.book;q.chapter=q.chapter||s.chapter;}
+    if(s){
+      if(isSelf(q.book))q.book=s.book;
+      if(!q.chapter)q.chapter=s.chapter;
+    }
   });
 }
 /* 诊断：教材归类统计 */
@@ -1973,9 +1992,9 @@ function copyExportLib(){
   else toast('请长按文本复制');
 }
 /* ===== 题库：筛选 + 题型/用途/难度/考频自己设（与知识点库同为收纳多选，同维OR跨维AND）===== */
-let bankFilter={kw:'',subject:[],grade:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]};
+let bankFilter={kw:'',subject:[],grade:[],book:[],chapter:[],section:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]};
 let bankOpen={};
-const BF_DIMS={subject:'学科',grade:'年级',knowledge:'知识点',type:'题型',role:'用途',difficulty:'难度',freq:'考频'};
+const BF_DIMS={subject:'学科',grade:'年级',book:'教材',chapter:'章',section:'节',knowledge:'知识点',type:'题型',role:'用途',difficulty:'难度',freq:'考频'};
 function selOpt(id,vals,curv,allLabel,onch){
   return '<select id="'+id+'" onchange="'+onch+'"><option value="">'+allLabel+'</option>'+vals.map(v=>'<option '+(v===curv?'selected':'')+'>'+String(v)+'</option>').join('')+'</select>';
 }
@@ -2009,7 +2028,7 @@ function toggleBankFilter(dim,val){
   renderBank();persist();
 }
 function clearBankFilters(){
-  bankFilter={kw:'',subject:[],grade:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]};
+  bankFilter={kw:'',subject:[],grade:[],book:[],chapter:[],section:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]};
   const el=document.getElementById('bankSearch');if(el)el.value='';
   renderBank();persist();toast('筛选已清空');
 }
@@ -2023,6 +2042,7 @@ function filteredQ(){
 function renderBank(){
   healBookFields();
   renderBankFilters();
+  renderBankMove();
   const list=filteredQ();
   document.getElementById('bankCount').textContent='· '+list.length+' / '+qBank.length+' 道 · 教材归类 '+bookHealStat();
   if(!list.length){document.getElementById('bankList').innerHTML='<div class="card" style="text-align:center;color:var(--ink2);font-size:12px">没有符合条件的题，放宽筛选试试</div>';return;}
@@ -2051,9 +2071,68 @@ function renderBank(){
   });
   document.getElementById('bankList').innerHTML=th;
 }
+let bankMoveMode=false;
+let bankMoveSel=[];
+function toggleBankMove(){
+  bankMoveMode=!bankMoveMode;
+  const p=document.getElementById('bankMovePanel');if(p)p.style.display=bankMoveMode?'block':'none';
+  renderBank();toast(bankMoveMode?'已进入批量转移：勾题后选教材/章/节':'已退出批量转移');
+}
+function bankMoveBooks(){
+  const cur=(typeof metaOpts!=='undefined'&&metaOpts.textbook)?metaOpts.textbook.slice():['自建题库'];
+  const old=(qBank||[]).map(function(q){return q.book;}).filter(Boolean);
+  return uniq(cur.concat(old));
+}
+function renderBankMove(){
+  const p=document.getElementById('bankMovePanel');if(!p)return;
+  const sel=document.getElementById('mvTextbook');
+  if(sel){
+    const old=sel.value,books=bankMoveBooks();
+    sel.innerHTML=books.map(function(b){return '<option value="'+escA(b)+'"'+(b===old?' selected':'')+'>'+esc(b)+'</option>';}).join('');
+    if(old&&books.indexOf(old)>=0)sel.value=old;
+  }
+  const c=document.getElementById('mvCount');if(c)c.textContent=String(bankMoveSel.length);
+}
+function toggleBankPick(id){
+  const i=bankMoveSel.indexOf(id);
+  if(i>=0)bankMoveSel.splice(i,1);else bankMoveSel.push(id);
+  renderBank();
+}
+function selectAllFiltered(){
+  const ids=filteredQ().map(function(q){return q.id;});
+  bankMoveSel=uniq(bankMoveSel.concat(ids));
+  renderBank();toast('已勾选当前筛选的 '+ids.length+' 道题');
+}
+function clearBankMoveSel(){
+  bankMoveSel=[];renderBank();toast('已清空勾选');
+}
+function applyBankMove(){
+  const bookEl=document.getElementById('mvTextbook');
+  const chapterEl=document.getElementById('mvChapter');
+  const sectionEl=document.getElementById('mvSection');
+  const book=(bookEl&&bookEl.value)?bookEl.value:'自建题库';
+  const chapter=chapterEl?String(chapterEl.value||'').trim():'';
+  const section=sectionEl?String(sectionEl.value||'').trim():'';
+  if(!bankMoveSel.length){toast('先勾选题目，再转移');return;}
+  let n=0;
+  bankMoveSel.forEach(function(id){
+    const q=qBank.find(function(x){return x.id===id;});if(!q)return;
+    q.book=book;q.chapter=chapter;q.section=section;
+    q.path=book+' › '+(chapter||'未分章')+(section?' › '+section:'');
+    if(String(book).indexOf('教材全解')>=0){
+      q.subject=/英语/.test(book)?'英语':'数学';
+      q.grade=/九/.test(book)?'9 年级':/八/.test(book)?'8 年级':'7 年级';
+    }
+    q.groupManual=true;
+    n++;
+  });
+  bankMoveSel=[];
+  persistNow();renderBank();
+  toast('已转移 '+n+' 道题 → '+book+(chapter?' › '+chapter:'')+(section?' › '+section:''));
+}
 function qcardHTML(q,idx){
   return     '<div class="card qcard'+(bkHiQ===q.id?' flash':'')+'" id="bq-'+escA(q.id)+'">'+
-    '<div class="qhead"><span class="qno">'+(idx+1)+'</span><div class="q" style="flex:1">'+fmtText(q.stem)+'</div><div class="ck '+(q.on?'on':'')+'" onclick="toggleQ(\''+q.id+'\')">'+(q.on?'✓':'')+'</div></div>'+
+    '<div class="qhead">'+(bankMoveMode?'<span class="mvpick '+(bankMoveSel.indexOf(q.id)>=0?'on':'')+'" onclick="toggleBankPick(\''+q.id+'\')">'+(bankMoveSel.indexOf(q.id)>=0?'✓':'')+'</span>':'')+'<span class="qno">'+(idx+1)+'</span><div class="q" style="flex:1">'+fmtText(q.stem)+'</div><div class="ck '+(q.on?'on':'')+'" onclick="toggleQ(\''+q.id+'\')">'+(q.on?'✓':'')+'</div></div>'+
     '<div class="qmeta">'+
       (q.section?'<span class="qloc">'+esc(q.section)+'</span>':'')+(q.qtype?'<span class="qloc">'+esc(q.qtype)+'</span>':'')+(q.exNo?'<span class="qloc fy">'+esc(q.exNo)+'</span>':'')+(q.fyysNo?'<span class="qloc fy">'+esc(q.fyysNo)+'</span>':'')+
       '<span class="qtag h" onclick="editQType(\''+q.id+'\')">'+esc(q.type)+' ›</span>'+
@@ -2260,6 +2339,8 @@ function injectBookData(){
       const o=Object.assign({},q);
       if(!('on' in o))o.on=true;
       o.book=o.book||set.book; o.chapter=o.chapter||set.chapter;
+      if(!o.section)o.section='';
+      if(!o.path)o.path=o.book+' › '+(o.chapter||'教材')+(o.section?' › '+o.section:'');
       if(!qBank.some(x=>x.id===o.id)){qBank.push(o);added++;}
     });
     lsSet(flag,'1');
@@ -2581,7 +2662,7 @@ function clearToBlank(){
     impTags:{types:['知识点'],src:'讲义'},selSrcTypes:['讲义'],impStep:1,
     stages:[],flowBlocksData:[],flowHwData:[],freeBlocks:[],freeHw:[],blockSeq:1,paperMode:'flow',
     smartBlocks:[],smartHw:[],smartStrategy:'均衡',smartFilter:{subject:[],grade:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]},smartOrder:[],
-    qBank:[],kBank:[],bankFilter:{subject:[],grade:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]},
+    qBank:[],kBank:[],bankFilter:{subject:[],grade:[],book:[],chapter:[],section:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]},
     kbFilter:{kw:'',subject:[],grade:[],type:[],difficulty:[],freq:[],tag:[],countMin:0},kbViews:[],kbOpen:{},sfOpen:{},curK:'',
     pvData:{knowledge:[],questions:[]},exportLibData:[],fxTex:''};
   stuSeq=2;applyData(blank);persistNow();go('me');toast('已清空，从空白开始 · 可随时恢复示例数据');
