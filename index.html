@@ -285,7 +285,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v8.1</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v8.3</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -371,7 +371,7 @@
         <div class="top"><span class="back" onclick="backToPick()"></span><h2>题库</h2><span class="act" onclick="openPhoto()">📷 拍照组卷</span></div>
         <div class="pickback" id="bankBack" onclick="backToPick()">← 返回 <b id="bankBackTxt">备课工作台</b> · 勾好的素材会保留</div>
         <div class="card" style="padding:11px 13px">
-          <input class="f" id="bankSearch" placeholder="🔍 搜题干 / 知识点 / 出处…" oninput="bankFilter.kw=this.value;renderBank()" style="margin-bottom:8px">
+          <input class="f" id="bankSearch" placeholder="🔍 搜题干 / 知识点 / 教材 / 章 / 节 / 出处…" oninput="bankFilter.kw=this.value;renderBank()" style="margin-bottom:8px">
           <div id="bankFilters"></div>
           <div id="bankSelected" style="margin-top:7px"></div>
         </div>
@@ -602,7 +602,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v8.1</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v8.3</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -2035,7 +2035,7 @@ function clearBankFilters(){
 function filteredQ(){
   const kw=String(bankFilter.kw||'').trim().toLowerCase();
   return qBank.filter(q=>{
-    if(kw){const hay=(q.stem+' '+q.knowledge+' '+(q.source||'')).toLowerCase();if(hay.indexOf(kw)<0)return false;}
+    if(kw){const hay=(q.stem+' '+q.knowledge+' '+(q.book||'')+' '+(q.chapter||'')+' '+(q.section||'')+' '+(q.path||'')+' '+(q.source||'')).toLowerCase();if(hay.indexOf(kw)<0)return false;}
     return Object.keys(BF_DIMS).every(d=>!bankFilter[d]||!bankFilter[d].length||bankFilter[d].indexOf(String(q[d]))>=0);
   });
 }
@@ -2053,17 +2053,23 @@ function renderBank(){
     qtree[l1][l2][l3].push(q);
   });
   let qfi=0,gc=0,th='';
-  Object.keys(qtree).forEach(function(l1){
+  const rootKeys=Object.keys(qtree).sort(function(a,b){
+    const at=(String(a).indexOf('教材全解')>=0)?0:1,bt=(String(b).indexOf('教材全解')>=0)?0:1;
+    if(at!==bt)return at-bt;
+    return String(a).localeCompare(String(b),'zh-CN',{numeric:true});
+  });
+  rootKeys.forEach(function(l1){
     const A='qf'+(qfi++);
     const cnt1=Object.keys(qtree[l1]).reduce((a,c)=>a+Object.keys(qtree[l1][c]).reduce((b,sec)=>b+qtree[l1][c][sec].length,0),0);
     th+='<div class="folder lv1" onclick="fold(\''+A+'\')"><span class="ar">▾</span><span>'+esc(l1)+'</span><span class="cnt">'+cnt1+' 道题</span></div><div id="'+A+'">';
-    Object.keys(qtree[l1]).forEach(function(l2){
+    Object.keys(qtree[l1]).sort(function(a,b){return String(a).localeCompare(String(b),'zh-CN',{numeric:true});}).forEach(function(l2){
       const cnt2=Object.keys(qtree[l1][l2]).reduce((b,sec)=>b+qtree[l1][l2][sec].length,0);
       if(l2){const B='qf'+(qfi++);th+='<div class="folder lv2" onclick="fold(\''+B+'\')"><span class="ar">▾</span><span>'+esc(l2)+'</span><span class="cnt">'+cnt2+'</span></div><div id="'+B+'">';}
-      Object.keys(qtree[l1][l2]).forEach(function(l3){
+      Object.keys(qtree[l1][l2]).sort(function(a,b){return String(a).localeCompare(String(b),'zh-CN',{numeric:true});}).forEach(function(l3){
         const arr=qtree[l1][l2][l3];
-        if(l3)th+='<div class="folder lv3"><span class="ar">·</span><span>'+esc(l3)+'</span><span class="cnt">'+arr.length+'</span></div>';
+        if(l3){const C='qf'+(qfi++);th+='<div class="folder lv3" onclick="fold(\''+C+'\')"><span class="ar">▸</span><span>'+esc(l3)+'</span><span class="cnt">'+arr.length+'</span></div><div id="'+C+'" style="display:none">';}
         th+=arr.map(function(q){return qcardHTML(q,gc++);}).join('');
+        if(l3)th+='</div>';
       });
       if(l2)th+='</div>';
     });
@@ -2247,8 +2253,9 @@ function renderKBank(){
       if(l2){const B='kf'+(kfi++);th+='<div class="folder lv2" onclick="fold(\''+B+'\')"><span class="ar">▾</span><span>'+esc(l2)+'</span><span class="cnt">'+cnt2+'</span></div><div id="'+B+'">';}
       Object.keys(ktree[l1][l2]).forEach(function(l3){
         const arr=ktree[l1][l2][l3];
-        if(l3)th+='<div class="folder lv3"><span class="ar">·</span><span>'+esc(l3)+'</span><span class="cnt">'+arr.length+'</span></div>';
+        if(l3){const C='kf'+(kfi++);th+='<div class="folder lv3" onclick="fold(\''+C+'\')"><span class="ar">▸</span><span>'+esc(l3)+'</span><span class="cnt">'+arr.length+'</span></div><div id="'+C+'" style="display:none">';}
         th+=arr.map(lh).join('');
+        if(l3)th+='</div>';
       });
       if(l2)th+='</div>';
     });
