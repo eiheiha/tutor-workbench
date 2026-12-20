@@ -92,6 +92,9 @@
   .fhead .pmini{margin-left:4px}
   .fsum{font-size:10.5px;color:#948A92}
   .fbody{padding:7px 9px 9px}
+  .filtoggle{display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border:1px solid var(--line);border-radius:11px;background:var(--pink-s);font-size:11.5px;color:var(--ink);cursor:pointer;user-select:none}
+  .filtoggle .cnt{color:var(--purple);font-weight:600}
+  .filtoggle .ar{color:var(--ink2);font-size:12px}
   .pmini{cursor:pointer}
   .steps{padding:0 20px}
   .step{display:flex;gap:10px;margin-bottom:9px;align-items:flex-start}
@@ -285,7 +288,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v8.4</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v8.5</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -321,8 +324,11 @@
         <div class="pickback" id="kbBack" onclick="backToPick()">← 返回 <b id="kbBackTxt">备课工作台</b> · 勾好的素材会保留</div>
         <div class="card" style="padding:11px 13px">
           <input class="f" id="kbSearch" placeholder="🔍 搜知识点 / 公式 / 标签…" oninput="kbFilter.kw=this.value;renderKBank()" style="margin-bottom:8px">
-          <div id="kbFilters"></div>
-          <div id="kbSelected" style="margin-top:7px"></div>
+          <div class="filtoggle" id="kbFilterToggle" onclick="toggleFilterBox('kb')"><span class="lbl">筛选 <span class="cnt" id="kbFilterCount"></span></span><span class="ar" id="kbFilterArrow">▾</span></div>
+          <div id="kbFilterBox" style="display:none">
+            <div id="kbFilters"></div>
+            <div id="kbSelected" style="margin-top:7px"></div>
+          </div>
           <div class="row" style="margin-top:8px"><button class="btn gho" style="flex:none;padding:6px 12px" onclick="saveKbView()">存为视图</button><span class="sub" id="kbViews"></span></div>
         </div>
         <div class="lh"><span class="title">知识点目录 <span class="sub" id="kbCount"></span></span><span class="sub" style="cursor:pointer;color:var(--purple)" onclick="toggleKbMove()">批量转移 ›</span></div>
@@ -381,8 +387,11 @@
         <div class="pickback" id="bankBack" onclick="backToPick()">← 返回 <b id="bankBackTxt">备课工作台</b> · 勾好的素材会保留</div>
         <div class="card" style="padding:11px 13px">
           <input class="f" id="bankSearch" placeholder="🔍 搜题干 / 知识点 / 教材 / 章 / 节 / 出处…" oninput="bankFilter.kw=this.value;renderBank()" style="margin-bottom:8px">
-          <div id="bankFilters"></div>
-          <div id="bankSelected" style="margin-top:7px"></div>
+          <div class="filtoggle" id="bankFilterToggle" onclick="toggleFilterBox('bank')"><span class="lbl">筛选 <span class="cnt" id="bankFilterCount"></span></span><span class="ar" id="bankFilterArrow">▾</span></div>
+          <div id="bankFilterBox" style="display:none">
+            <div id="bankFilters"></div>
+            <div id="bankSelected" style="margin-top:7px"></div>
+          </div>
         </div>
         <div class="lh"><span class="title">题目列表 <span class="sub" id="bankCount"></span></span><span class="sub" style="cursor:pointer;color:var(--purple)" onclick="toggleBankMove()">批量转移 ›</span></div>
         <div id="bankMovePanel" style="display:none;margin:0 20px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.78)">
@@ -612,7 +621,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v8.4</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v8.5</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -2014,6 +2023,25 @@ function bankValues(dim){
   if(dim==='difficulty')return LEVELS;
   return uniq(qBank.map(q=>q[dim]).filter(x=>x!==undefined&&x!==null&&x!==''));
 }
+/* v8.5 筛选区折叠开关 */
+let filterBoxOpen={bank:false,kb:false},filterBoxInit={bank:false,kb:false};
+function toggleFilterBox(scope){
+  filterBoxOpen[scope]=!filterBoxOpen[scope];
+  const box=document.getElementById(scope+'FilterBox');
+  const ar=document.getElementById(scope+'FilterArrow');
+  if(box)box.style.display=filterBoxOpen[scope]?'block':'none';
+  if(ar)ar.textContent=filterBoxOpen[scope]?'▴':'▾';
+}
+function updateFilterCount(scope){
+  let n=0;
+  if(scope==='bank'){
+    n=(bankFilter.kw?1:0)+Object.keys(BF_DIMS).filter(function(d){return (bankFilter[d]||[]).length;}).length;
+  }else{
+    n=(typeof kbFilter!=='undefined'&&kbFilter.kw?1:0)+(typeof KB_DIMS!=='undefined'?Object.keys(KB_DIMS).filter(function(d){return (kbFilter[d]||[]).length;}).length:0);
+  }
+  const el=document.getElementById(scope+'FilterCount');
+  if(el)el.textContent=n?('· 已选 '+n+' 项'):'';
+}
 function renderBankFilters(){
   const box=document.getElementById('bankFilters');if(!box)return;
   box.innerHTML=Object.keys(BF_DIMS).map(d=>{
@@ -2030,6 +2058,7 @@ function renderBankFilters(){
   const active=Object.keys(BF_DIMS).filter(d=>bankFilter[d]&&bankFilter[d].length).map(d=>BF_DIMS[d]+'：'+bankFilter[d].join('/'));
   if(bankFilter.kw)active.unshift('搜索：'+bankFilter.kw);
   selBox.innerHTML=(active.length?'<div class="row" style="flex-wrap:wrap;gap:5px">'+active.map(x=>'<span class="qtag h">'+x+'</span>').join('')+'<span class="pmini" onclick="clearBankFilters()">清空</span></div>':'');
+  updateFilterCount('bank');
 }
 function toggleBankFilter(dim,val){
   if(!bankFilter[dim])return;
@@ -2333,6 +2362,7 @@ function undoKbMove(){
   kbMoveUndo=null;persistNow();renderKBank();toast('已撤销 '+n+' 个知识点的转移');
 }
 function renderKBank(){
+  updateFilterCount('kb');
   healBookFields();
   renderKbMove();
   const box=document.getElementById('kbFilters');if(!box)return;
