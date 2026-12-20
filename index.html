@@ -262,7 +262,7 @@
     body{padding:0;background:var(--bg)}
     .wrap{gap:0;width:100vw}
     .cap{display:none}
-    .phone{width:100vw;height:100vh;height:100dvh;border:none;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+    .phone{width:100vw;height:100vh;border:none;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
     .notch,.status{display:none}
   }
 .mvpick{width:18px;height:18px;border:1px solid var(--line);border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--purple);cursor:pointer;flex:0 0 auto;background:rgba(255,255,255,.7)}
@@ -288,7 +288,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v8.5</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v8.6</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -621,7 +621,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v8.5</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v8.6</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -2893,5 +2893,20 @@ injectRingNote();injectBookData();
 renderHome();renderStudent();renderNeed();renderStages();setImp(1);setPath('local');renderFlowBlocks();renderFreeBlocks();renderBank();renderKBank();renderKCard();renderSmartUI();renderPv();renderExportLib();initFx();
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}
 </script>
-</body>
+<script>
+/* v8.6 修复：WebApp 下 100dvh 会被算得比可视区高，导致底部导航栏被顶出屏幕。
+   用真实 innerHeight 钉住 .phone，保证 tabbar 始终贴在可视区底部。 */
+(function(){
+  function fitPhone(){
+    var p=document.querySelector('.phone');if(!p)return;
+    var h=window.innerHeight||document.documentElement.clientHeight;
+    if(h>0)p.style.height=h+'px';
+  }
+  fitPhone();
+  window.addEventListener('load',fitPhone);
+  window.addEventListener('resize',fitPhone);
+  window.addEventListener('orientationchange',function(){setTimeout(fitPhone,250);});
+  if(window.visualViewport)window.visualViewport.addEventListener('resize',fitPhone);
+})();
+</script></body>
 </html>
