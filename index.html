@@ -285,7 +285,7 @@
 
       <!-- ============ 备课工作台 ============ -->
       <div class="page on" id="home">
-        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v8.3</span><span class="tag g">今天 周六</span></div>
+        <div class="top"><h2>备课工作台</h2><span style="font-size:10px;color:#B0A6AE">v8.4</span><span class="tag g">今天 周六</span></div>
         <div class="card" style="padding:11px 14px">
           <div class="row"><span class="sub">当前学生 · 点此切换</span><span class="title" style="cursor:pointer" onclick="cycleStudent()"><span id="hName">张三</span> · <span id="hGrade">高二数学</span> ›</span></div>
           <div class="sub" style="margin-top:6px;color:var(--purple);cursor:pointer" onclick="go('student')">✎ 编辑该学生现状（话术自动带入）›</div>
@@ -325,7 +325,16 @@
           <div id="kbSelected" style="margin-top:7px"></div>
           <div class="row" style="margin-top:8px"><button class="btn gho" style="flex:none;padding:6px 12px" onclick="saveKbView()">存为视图</button><span class="sub" id="kbViews"></span></div>
         </div>
-        <div class="lh"><span class="title">知识点目录 <span class="sub" id="kbCount"></span></span><span class="sub">点标签改题型/难度/考频</span></div>
+        <div class="lh"><span class="title">知识点目录 <span class="sub" id="kbCount"></span></span><span class="sub" style="cursor:pointer;color:var(--purple)" onclick="toggleKbMove()">批量转移 ›</span></div>
+        <div id="kbMovePanel" style="display:none;margin:0 20px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.78)">
+          <div class="row" style="justify-content:space-between"><span class="title" style="font-size:13px">批量转移知识点分组</span><span class="sub" style="cursor:pointer" onclick="toggleKbMove()">收起</span></div>
+          <div class="sub" style="margin-top:6px">先勾知识点，再选目标；只改归类，不改名称 / 标签 / 答案。</div>
+          <div class="metarow"><span class="sub">教材</span><select class="f" id="kmTextbook" style="flex:1"></select></div>
+          <div class="metarow"><span class="sub">章</span><input class="f" id="kmChapter" placeholder="如 第1章 有理数" style="flex:1"></div>
+          <div class="metarow"><span class="sub">节</span><input class="f" id="kmSection" placeholder="如 1.1 从自然数到有理数" style="flex:1"></div>
+          <div class="sub" id="kmSource" style="margin-top:6px;color:var(--purple)">还没勾知识点</div>
+          <div class="btns" style="margin-top:8px"><button class="btn gho" onclick="selectAllKbFiltered()">全选当前筛选</button><button class="btn gho" onclick="clearKbPickAll()">清空勾选</button><button class="btn gho" onclick="undoKbMove()">撤销上次</button><button class="btn pri" onclick="applyKbMove()">转移选中 <span id="kmCount">0</span> 个</button></div>
+        </div>
         <div class="sec" id="kbTree"></div>
         <div class="mark" style="margin:14px 20px 0">筛选同维度取「任一命中」，不同维度取「同时满足」；视图会随备份一起保存</div>
       </div>
@@ -382,7 +391,8 @@
           <div class="metarow"><span class="sub">教材</span><select class="f" id="mvTextbook" style="flex:1"></select></div>
           <div class="metarow"><span class="sub">章</span><input class="f" id="mvChapter" placeholder="如 第1章 有理数" style="flex:1"></div>
           <div class="metarow"><span class="sub">节</span><input class="f" id="mvSection" placeholder="如 1.1 从自然数到有理数" style="flex:1"></div>
-          <div class="btns" style="margin-top:8px"><button class="btn gho" onclick="selectAllFiltered()">全选当前筛选</button><button class="btn gho" onclick="clearBankMoveSel()">清空勾选</button><button class="btn pri" onclick="applyBankMove()">转移选中 <span id="mvCount">0</span> 题</button></div>
+          <div class="sub" id="mvSource" style="margin-top:6px;color:var(--purple)">还没勾题</div>
+          <div class="btns" style="margin-top:8px"><button class="btn gho" onclick="selectAllFiltered()">全选当前筛选</button><button class="btn gho" onclick="clearBankMoveSel()">清空勾选</button><button class="btn gho" onclick="undoBankMove()">撤销上次</button><button class="btn pri" onclick="applyBankMove()">转移选中 <span id="mvCount">0</span> 题</button></div>
         </div>
         <div id="bankList"></div>
         <div class="btns"><button class="btn gho" onclick="openFyys()">举一反三 · 变式题</button><button class="btn pri" onclick="openPaper('smart')">智能组卷 ›</button></div>
@@ -602,7 +612,7 @@
       <!-- ============ 我的 ============ -->
       <div class="page" id="me">
         <div class="top"><h2>我的</h2><span class="tag v">本地 · 不联网</span></div>
-        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v8.3</span></div></div>
+        <div class="card tint-p" style="padding:12px 14px"><div class="row"><div><div class="title" style="font-size:15px">禾也 · 家教工作台</div><div class="sub" style="margin-top:3px">数据只在这台设备 · 记得定期备份</div></div><span class="tag v">v8.4</span></div></div>
         <div class="lh"><span class="title">数据与资料</span></div>
         <div class="card" onclick="openBackup()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">💾 备份 / 恢复</div><div class="sub" style="margin-top:3px">整个 App 存成 JSON，误删、换机后直接导入</div></div><span class="sub">›</span></div></div>
         <div class="card" onclick="openExportLib()" style="cursor:pointer"><div class="row"><div><div class="title" style="font-size:13px">📤 导出资料给电脑</div><div class="sub" style="margin-top:3px">套卷 / 知识点 / 练习册 → 电脑端题库录入</div></div><span class="sub">›</span></div></div>
@@ -739,9 +749,9 @@ const kBank=[
   {term:'定语从句',subject:'英语',grade:'高二',type:'选择题',difficulty:'进阶',freq:'中频',path:'英语 › 语法',count:6,tags:['语法','从句']}
 ];
 /* 知识点库筛选：同维度 OR，跨维度 AND；视图可保存并随备份走 */
-let kbFilter={kw:'',subject:[],grade:[],type:[],difficulty:[],freq:[],tag:[],countMin:0};
+let kbFilter={kw:'',subject:[],grade:[],book:[],chapter:[],section:[],type:[],difficulty:[],freq:[],tag:[],countMin:0};
 let kbViews=[];
-const KB_DIMS={subject:'学科',grade:'年级',type:'题型',difficulty:'难度',freq:'考频',tag:'标签'};
+const KB_DIMS={subject:'学科',grade:'年级',book:'教材',chapter:'章',section:'节',type:'题型',difficulty:'难度',freq:'考频',tag:'标签'};
 const uniq=(arr)=>Array.from(new Set(arr));
 const esc=(v)=>String(v==null?'':v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/'/g,'&#39;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 /* 筛选条件收纳：点“多选”标题展开/收起，选项用事件委托，手机上点整行都能响应 */
@@ -812,7 +822,7 @@ function guardFilters(){
     else if(!Array.isArray(v))bankFilter[d]=[];
   });
   if(bankFilter.kw===undefined)bankFilter.kw='';
-  const _kbf={kw:'',subject:[],grade:[],type:[],difficulty:[],freq:[],tag:[],countMin:0};
+  const _kbf={kw:'',subject:[],grade:[],book:[],chapter:[],section:[],type:[],difficulty:[],freq:[],tag:[],countMin:0};
   Object.keys(_kbf).forEach(function(d){
     const v=kbFilter[d];
     if(d==='kw'){if(typeof v!=='string')kbFilter.kw='';}
@@ -2079,6 +2089,7 @@ function renderBank(){
 }
 let bankMoveMode=false;
 let bankMoveSel=[];
+let bankMoveUndo=null;
 function toggleBankMove(){
   bankMoveMode=!bankMoveMode;
   const p=document.getElementById('bankMovePanel');if(p)p.style.display=bankMoveMode?'block':'none';
@@ -2089,6 +2100,14 @@ function bankMoveBooks(){
   const old=(qBank||[]).map(function(q){return q.book;}).filter(Boolean);
   return uniq(cur.concat(old));
 }
+function bankMoveSourceSummary(){
+  const c={};
+  bankMoveSel.forEach(function(id){
+    const q=qBank.find(function(x){return x.id===id;});if(!q)return;
+    const b=q.book||'自建题库';c[b]=(c[b]||0)+1;
+  });
+  return Object.keys(c).map(function(b){return b+' '+c[b]+' 题';}).join(' · ');
+}
 function renderBankMove(){
   const p=document.getElementById('bankMovePanel');if(!p)return;
   const sel=document.getElementById('mvTextbook');
@@ -2098,6 +2117,7 @@ function renderBankMove(){
     if(old&&books.indexOf(old)>=0)sel.value=old;
   }
   const c=document.getElementById('mvCount');if(c)c.textContent=String(bankMoveSel.length);
+  const s=document.getElementById('mvSource');if(s)s.textContent=bankMoveSel.length?('已选 '+bankMoveSel.length+' 题 · 来自 '+bankMoveSourceSummary()):'还没勾题';
 }
 function toggleBankPick(id){
   const i=bankMoveSel.indexOf(id);
@@ -2106,8 +2126,10 @@ function toggleBankPick(id){
 }
 function selectAllFiltered(){
   const ids=filteredQ().map(function(q){return q.id;});
+  const noFilter=!bankFilter.kw&&Object.keys(BF_DIMS).every(function(d){return !(bankFilter[d]||[]).length;});
   bankMoveSel=uniq(bankMoveSel.concat(ids));
-  renderBank();toast('已勾选当前筛选的 '+ids.length+' 道题');
+  renderBank();
+  toast(noFilter?('当前没筛选！已选中全部 '+ids.length+' 题，请确认目标教材'):('已勾选当前筛选的 '+ids.length+' 道题'));
 }
 function clearBankMoveSel(){
   bankMoveSel=[];renderBank();toast('已清空勾选');
@@ -2120,6 +2142,14 @@ function applyBankMove(){
   const chapter=chapterEl?String(chapterEl.value||'').trim():'';
   const section=sectionEl?String(sectionEl.value||'').trim():'';
   if(!bankMoveSel.length){toast('先勾选题目，再转移');return;}
+  const src={};
+  bankMoveSel.forEach(function(id){const q=qBank.find(function(x){return x.id===id;});if(q)src[q.book||'自建题库']=1;});
+  const srcNames=Object.keys(src);
+  if(srcNames.length>1&&!confirm('你勾的题来自 '+srcNames.length+' 个教材：'+srcNames.join('、')+'。\n确定全部转到「'+book+'」吗？'))return;
+  bankMoveUndo=bankMoveSel.map(function(id){
+    const q=qBank.find(function(x){return x.id===id;});
+    return q?{id:id,book:q.book,chapter:q.chapter,section:q.section,path:q.path,groupManual:q.groupManual}:null;
+  }).filter(Boolean);
   let n=0;
   bankMoveSel.forEach(function(id){
     const q=qBank.find(function(x){return x.id===id;});if(!q)return;
@@ -2134,7 +2164,16 @@ function applyBankMove(){
   });
   bankMoveSel=[];
   persistNow();renderBank();
-  toast('已转移 '+n+' 道题 → '+book+(chapter?' › '+chapter:'')+(section?' › '+section:''));
+  toast('已转移 '+n+' 道题 → '+book+(chapter?' › '+chapter:'')+(section?' › '+section:'')+'（可点撤销上次）');
+}
+function undoBankMove(){
+  if(!bankMoveUndo||!bankMoveUndo.length){toast('没有可撤销的转移');return;}
+  let n=0;
+  bankMoveUndo.forEach(function(s){
+    const q=qBank.find(function(x){return x.id===s.id;});if(!q)return;
+    q.book=s.book;q.chapter=s.chapter;q.section=s.section;q.path=s.path;q.groupManual=s.groupManual;n++;
+  });
+  bankMoveUndo=null;persistNow();renderBank();toast('已撤销 '+n+' 道题的转移');
 }
 function qcardHTML(q,idx){
   return     '<div class="card qcard'+(bkHiQ===q.id?' flash':'')+'" id="bq-'+escA(q.id)+'">'+
@@ -2180,10 +2219,10 @@ function kbValues(dim){
 function hitKb(k){
   const kw=String(kbFilter.kw||'').trim().toLowerCase();
   if(kw){
-    const hay=(k.term+' '+k.path+' '+(k.tags||[]).join(' ')).toLowerCase();
+    const hay=(k.term+' '+k.path+' '+(k.book||'')+' '+(k.chapter||'')+' '+(k.section||'')+' '+(k.tags||[]).join(' ')).toLowerCase();
     if(hay.indexOf(kw)<0)return false;
   }
-  for(const d of ['subject','grade','type','difficulty','freq','tag']){
+  for(const d of ['subject','grade','book','chapter','section','type','difficulty','freq','tag']){
     const arr=kbFilter[d]||[];
     if(!arr.length)continue;
     if(d==='tag'){if(!arr.some(v=>(k.tags||[]).indexOf(v)>=0))return false;}
@@ -2198,7 +2237,7 @@ function toggleKbFilter(dim,val){
   else{const i=kbFilter[dim].indexOf(val);if(i>=0)kbFilter[dim].splice(i,1);else kbFilter[dim].push(val);}
   renderKBank();
 }
-function clearKbFilters(){kbFilter={kw:'',subject:[],grade:[],type:[],difficulty:[],freq:[],tag:[],countMin:0};const s=document.getElementById('kbSearch');if(s)s.value='';renderKBank();toast('筛选已清空');}
+function clearKbFilters(){kbFilter={kw:'',subject:[],grade:[],book:[],chapter:[],section:[],type:[],difficulty:[],freq:[],tag:[],countMin:0};const s=document.getElementById('kbSearch');if(s)s.value='';renderKBank();toast('筛选已清空');}
 function saveKbView(){
   const name=prompt('给这套筛选起个名字（如：张三·函数薄弱点）','');
   if(!name||!name.trim())return;
@@ -2208,8 +2247,94 @@ function applyKbView(name){
   const v=kbViews.find(x=>x.name===name);if(!v)return;
   assignObj(kbFilter,clone(v.filter));const s=document.getElementById('kbSearch');if(s)s.value=kbFilter.kw||'';renderKBank();toast('已套用视图「'+name+'」');
 }
+let kbMoveMode=false;
+let kbMoveSel=[];
+let kbMoveUndo=null;
+function toggleKbMove(){
+  kbMoveMode=!kbMoveMode;
+  const p=document.getElementById('kbMovePanel');if(p)p.style.display=kbMoveMode?'block':'none';
+  renderKBank();toast(kbMoveMode?'已进入批量转移：勾知识点后选教材/章/节':'已退出批量转移');
+}
+function kbMoveBooks(){
+  const cur=(typeof metaOpts!=='undefined'&&metaOpts.textbook)?metaOpts.textbook.slice():['自建题库'];
+  const old=(kBank||[]).map(function(k){return k.book;}).filter(Boolean);
+  return uniq(cur.concat(old));
+}
+function kbMoveSourceSummary(){
+  const c={};
+  kbMoveSel.forEach(function(t){
+    const k=kBank.find(function(x){return x.term===t;});if(!k)return;
+    const b=k.book||'自建题库';c[b]=(c[b]||0)+1;
+  });
+  return Object.keys(c).map(function(b){return b+' '+c[b]+' 个';}).join(' · ');
+}
+function renderKbMove(){
+  const p=document.getElementById('kbMovePanel');if(!p)return;
+  const sel=document.getElementById('kmTextbook');
+  if(sel){
+    const old=sel.value,books=kbMoveBooks();
+    sel.innerHTML=books.map(function(b){return '<option value="'+escA(b)+'"'+(b===old?' selected':'')+'>'+esc(b)+'</option>';}).join('');
+    if(old&&books.indexOf(old)>=0)sel.value=old;
+  }
+  const c=document.getElementById('kmCount');if(c)c.textContent=String(kbMoveSel.length);
+  const s=document.getElementById('kmSource');if(s)s.textContent=kbMoveSel.length?('已选 '+kbMoveSel.length+' 个 · 来自 '+kbMoveSourceSummary()):'还没勾知识点';
+}
+function toggleKbPick(term){
+  const i=kbMoveSel.indexOf(term);
+  if(i>=0)kbMoveSel.splice(i,1);else kbMoveSel.push(term);
+  renderKBank();
+}
+function selectAllKbFiltered(){
+  const terms=kBank.filter(hitKb).map(function(k){return k.term;});
+  const noFilter=!kbFilter.kw&&Object.keys(KB_DIMS).every(function(d){return !(kbFilter[d]||[]).length;})&&!(kbFilter.countMin>0);
+  kbMoveSel=uniq(kbMoveSel.concat(terms));
+  renderKBank();
+  toast(noFilter?('当前没筛选！已选中全部 '+terms.length+' 个知识点，请确认目标教材'):('已勾选当前筛选的 '+terms.length+' 个知识点'));
+}
+function clearKbPickAll(){kbMoveSel=[];renderKBank();toast('已清空勾选');}
+function applyKbMove(){
+  const bookEl=document.getElementById('kmTextbook');
+  const chapterEl=document.getElementById('kmChapter');
+  const sectionEl=document.getElementById('kmSection');
+  const book=(bookEl&&bookEl.value)?bookEl.value:'自建题库';
+  const chapter=chapterEl?String(chapterEl.value||'').trim():'';
+  const section=sectionEl?String(sectionEl.value||'').trim():'';
+  if(!kbMoveSel.length){toast('先勾知识点，再转移');return;}
+  const src={};
+  kbMoveSel.forEach(function(t){const k=kBank.find(function(x){return x.term===t;});if(k)src[k.book||'自建题库']=1;});
+  const srcNames=Object.keys(src);
+  if(srcNames.length>1&&!confirm('你勾的知识点来自 '+srcNames.length+' 个教材：'+srcNames.join('、')+'。\n确定全部转到「'+book+'」吗？'))return;
+  kbMoveUndo=kbMoveSel.map(function(t){
+    const k=kBank.find(function(x){return x.term===t;});
+    return k?{term:t,book:k.book,chapter:k.chapter,section:k.section,path:k.path,groupManual:k.groupManual}:null;
+  }).filter(Boolean);
+  let n=0;
+  kbMoveSel.forEach(function(t){
+    const k=kBank.find(function(x){return x.term===t;});if(!k)return;
+    k.book=book;k.chapter=chapter;k.section=section;
+    k.path=book+' › '+(chapter||'未分章')+(section?' › '+section:'');
+    if(String(book).indexOf('教材全解')>=0){
+      k.subject=/英语/.test(book)?'英语':'数学';
+      k.grade=/九/.test(book)?'9 年级':/八/.test(book)?'8 年级':'7 年级';
+    }
+    k.groupManual=true;n++;
+  });
+  kbMoveSel=[];
+  persistNow();renderKBank();
+  toast('已转移 '+n+' 个知识点 → '+book+(chapter?' › '+chapter:'')+(section?' › '+section:'')+'（可点撤销上次）');
+}
+function undoKbMove(){
+  if(!kbMoveUndo||!kbMoveUndo.length){toast('没有可撤销的转移');return;}
+  let n=0;
+  kbMoveUndo.forEach(function(s){
+    const k=kBank.find(function(x){return x.term===s.term;});if(!k)return;
+    k.book=s.book;k.chapter=s.chapter;k.section=s.section;k.path=s.path;k.groupManual=s.groupManual;n++;
+  });
+  kbMoveUndo=null;persistNow();renderKBank();toast('已撤销 '+n+' 个知识点的转移');
+}
 function renderKBank(){
   healBookFields();
+  renderKbMove();
   const box=document.getElementById('kbFilters');if(!box)return;
   box.innerHTML=Object.keys(KB_DIMS).map(function(d){
     return filterGroup('kb',d,KB_DIMS[d],kbValues(d),kbFilter[d]);
@@ -2226,7 +2351,7 @@ function renderKBank(){
   if(vbox)vbox.innerHTML=kbViews.map(v=>'<span class="qtag" onclick="applyKbView(\''+String(v.name).replace(/'/g,"\\'")+'\')">'+v.name+'</span>').join('');
   const list=kBank.filter(hitKb);
   const cnt=document.getElementById('kbCount');if(cnt){const tb=kBank.filter(function(k){return k.book&&String(k.book).indexOf('教材全解')>=0;}).length;cnt.textContent='· '+list.length+' / '+kBank.length+' 个 · 教材归类 '+tb+'/'+kBank.length;}
-  const lh=k=>'<div class="leaf" onclick="openKCard(\''+k.term+'\')"><span class="body">'+(k.no?('<b>'+esc(k.no)+'</b> '):'')+esc(k.term)+(k.section?' <span style="color:var(--ink2);font-size:11px">'+esc(k.section)+'</span>':'')+
+  const lh=k=>'<div class="leaf" onclick="'+(kbMoveMode?'toggleKbPick(\''+k.term+'\')':'openKCard(\''+k.term+'\')')+'">'+(kbMoveMode?'<span class="mvpick '+(kbMoveSel.indexOf(k.term)>=0?'on':'')+'">'+(kbMoveSel.indexOf(k.term)>=0?'✓':'')+'</span>':'')+'<span class="body">'+(k.no?('<b>'+esc(k.no)+'</b> '):'')+esc(k.term)+(k.section?' <span style="color:var(--ink2);font-size:11px">'+esc(k.section)+'</span>':'')+
     ' <span class="qtag h" onclick="event.stopPropagation();editKType(\''+k.term+'\')">'+k.type+'</span>'+
     ' <span class="qtag d" onclick="event.stopPropagation();cycleKDiff(\''+k.term+'\')">'+k.difficulty+'</span>'+
     ' <span class="qtag f" onclick="event.stopPropagation();editKFreq(\''+k.term+'\')">考频 '+k.freq+'</span>'+
@@ -2670,7 +2795,7 @@ function clearToBlank(){
     stages:[],flowBlocksData:[],flowHwData:[],freeBlocks:[],freeHw:[],blockSeq:1,paperMode:'flow',
     smartBlocks:[],smartHw:[],smartStrategy:'均衡',smartFilter:{subject:[],grade:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]},smartOrder:[],
     qBank:[],kBank:[],bankFilter:{subject:[],grade:[],book:[],chapter:[],section:[],knowledge:[],type:[],role:[],difficulty:[],freq:[]},
-    kbFilter:{kw:'',subject:[],grade:[],type:[],difficulty:[],freq:[],tag:[],countMin:0},kbViews:[],kbOpen:{},sfOpen:{},curK:'',
+    kbFilter:{kw:'',subject:[],grade:[],book:[],chapter:[],section:[],type:[],difficulty:[],freq:[],tag:[],countMin:0},kbViews:[],kbOpen:{},sfOpen:{},curK:'',
     pvData:{knowledge:[],questions:[]},exportLibData:[],fxTex:''};
   stuSeq=2;applyData(blank);persistNow();go('me');toast('已清空，从空白开始 · 可随时恢复示例数据');
 }
